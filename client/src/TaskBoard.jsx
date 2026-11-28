@@ -28,6 +28,20 @@ const deliveryReasons = {
     "Telegram receipt could not be verified. No automatic resend.",
   WORKER_INTERRUPTED: "Delivery was interrupted; receipt is unknown.",
 };
+const eventLabels = {
+  created: "Task created",
+  edited: "Task edited",
+  assigned: "Task reassigned",
+  accepted: "Task accepted",
+  completed: "Task completed",
+  reopened: "Task reopened",
+  acknowledged: "Notice acknowledged",
+  note: "Note added",
+  note_edited: "Note edited",
+  note_deleted: "Note deleted",
+  followup_resolved: "Follow-up resolved",
+};
+const eventLabel = (type) => eventLabels[type] || String(type).replaceAll("_", " ");
 const localDate = (value) => {
   if (!value) return "";
   const d = new Date(value);
@@ -351,8 +365,10 @@ export default function TaskBoard({
                   )}
                   <p>
                     Assignee:{" "}
-                    {assignees.find((a) => a.id === detail.assigneeUserId)
-                      ?.displayName || detail.assigneeUserId}
+                    {detail.assigneeName ||
+                      assignees.find((a) => a.id === detail.assigneeUserId)
+                        ?.displayName ||
+                      detail.assigneeUserId}
                   </p>
                   <p>
                     {detail.acknowledgedAt
@@ -590,7 +606,7 @@ export default function TaskBoard({
                   <ol>
                     {history.map((h) => (
                       <li key={h.id}>
-                        <strong>{h.eventType}</strong>
+                        <strong>{eventLabel(h.eventType)}</strong>
                         {h.fromStatus && (
                           <p>
                             {h.fromStatus} → {h.toStatus}

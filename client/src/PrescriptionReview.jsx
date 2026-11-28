@@ -35,6 +35,25 @@ const blankLines = (lines) =>
     (x) => !x.medicineText && !x.instructionsText && !x.strengthText,
   );
 
+const fieldLabels = {
+  medicineText: "Medicine name",
+  cabinetItemId: "Saved medicine reference",
+  instructionsText: "Instructions",
+  strengthText: "Strength",
+  doseQuantity: "Dose quantity",
+  doseUnit: "Dose unit",
+  frequencyText: "Timing",
+  durationText: "Duration",
+  clarificationRequired: "Needs review",
+};
+const shown = (value) =>
+  value === true ? "Yes" : value === false ? "No" : String(value ?? "(empty)");
+// A draft deleted before any confirmation leaves a record with no versions.
+const deletedDraft = (record) =>
+  record?.status === "archived" &&
+  !record.currentVersionId &&
+  !record.draftVersionId;
+
 function ChangeList({ comparison }) {
   const nothing =
     !comparison.added.length &&
@@ -60,8 +79,8 @@ function ChangeList({ comparison }) {
             <ul>
               {x.fields.map((f) => (
                 <li key={f.field}>
-                  {f.field}: {String(f.before ?? "(empty)")} →{" "}
-                  {String(f.after ?? "(empty)")}
+                  {fieldLabels[f.field] || f.field}: {shown(f.before)} →{" "}
+                  {shown(f.after)}
                 </li>
               ))}
             </ul>
@@ -227,14 +246,16 @@ export default function PrescriptionReview({
       const v = d.data.draftVersion || d.data.currentVersion;
       setTitle(d.data.prescription.title || "");
       setLines(
-        v.instructions.map((x) => ({ ...emptyLine(x.lineNumber), ...x })),
+        v
+          ? v.instructions.map((x) => ({ ...emptyLine(x.lineNumber), ...x }))
+          : [emptyLine()],
       );
-      setSource(v.source || null);
-      setOcrText(v.source?.ocrText || "");
-      setCorrections(v.reviewCorrections || "");
+      setSource(v?.source || null);
+      setOcrText(v?.source?.ocrText || "");
+      setCorrections(v?.reviewCorrections || "");
       setDirty(false);
-      setFrom(v.previousVersionId || h.data[1]?.id || "");
-      setTo(v.id);
+      setFrom(v?.previousVersionId || h.data[1]?.id || "");
+      setTo(v?.id || "");
     } catch (e) {
       if (current() && token === detailGeneration.current) setError(e.message);
     }
@@ -861,7 +882,9 @@ export default function PrescriptionReview({
           ) : (
             <p>
               {!active
-                ? "Archived prescription. History is retained."
+                ? deletedDraft(detail?.prescription)
+                  ? "This draft was deleted. It was never confirmed."
+                  : "Archived prescription. History is retained."
                 : write
                   ? "Confirmed versions are immutable. Create a replacement draft to make changes."
                   : "Read-only prescription for your permissions."}
@@ -1090,7 +1113,9 @@ export default function PrescriptionReview({
               <li key={row.id}>
                 <strong>{row.title || "Untitled prescription"}</strong>
                 <span className="badge">
-                  {row.status === "archived"
+                  {deletedDraft(row)
+                    ? "Draft deleted"
+                    : row.status === "archived"
                     ? "Archived"
                     : row.draftVersionId
                       ? "Draft · review required"

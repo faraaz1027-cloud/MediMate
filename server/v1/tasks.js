@@ -212,12 +212,14 @@ export function installTasks(
           : id(req.query.assigneeUserId);
     sendPage(req, res, await db.list("Task", filter, limit + 1), limit);
   });
-  patient.get("/tasks/:taskId", scope("task.read"), async (req, res) =>
+  patient.get("/tasks/:taskId", scope("task.read"), async (req, res) => {
+    const found = publicDoc(await task(req));
+    const nameOf = await names([found.assigneeUserId]);
     res.json({
-      data: publicDoc(await task(req)),
+      data: { ...found, assigneeName: nameOf(found.assigneeUserId) },
       meta: { requestId: req.requestId },
-    }),
-  );
+    });
+  });
   patient.post("/tasks", csrf, scope("task.write"), async (req, res) => {
     const b = object(
       req.body,

@@ -339,9 +339,9 @@ try {
   await clickReady(getByRole(body,"button",{name:"Save draft",exact:true}));
   await waitFor(()=>assert.equal(getByRole(body,"button",{name:"Confirm reviewed version",exact:true}).matches(":disabled"),false),{container:body});
   // The replacement's differences appear before confirmation without pressing Compare.
-  await waitFor(()=>assert.match(getByRole(body,"region",{name:"Changes awaiting confirmation"}).textContent,/doseQuantity: 1\.25 → 2/),{container:body});
+  await waitFor(()=>assert.match(getByRole(body,"region",{name:"Changes awaiting confirmation"}).textContent,/Dose quantity: 1\.25 → 2/),{container:body});
   await clickReady(getByRole(body,"button",{name:"Compare versions",exact:true}));
-  await waitFor(()=>assert.match(getByRole(body,"region",{name:"Version comparison"}).textContent,/doseQuantity: 1\.25 → 2/),{container:body});
+  await waitFor(()=>assert.match(getByRole(body,"region",{name:"Version comparison"}).textContent,/Dose quantity: 1\.25 → 2/),{container:body});
   await clickReady(getByRole(body,"checkbox",{name:/^I reviewed line 1:/}));
   await clickReady(getByRole(body,"button",{name:"Confirm reviewed version",exact:true}));
   await findByRole(body,"heading",{name:"Confirmed version 2",exact:true});
