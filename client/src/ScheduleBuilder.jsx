@@ -69,17 +69,23 @@ export default function ScheduleBuilder({ api, patient, permissions, onBusy }) {
     lock = useRef(false),
     operation = useRef(null);
   useEffect(() => {
-    alive.current = true;
+    const aliveRef = alive,
+      list = listEpoch,
+      detail = detailEpoch,
+      source = sourceEpoch;
+    aliveRef.current = true;
     return () => {
-      alive.current = false;
-      listEpoch.current++;
-      detailEpoch.current++;
-      sourceEpoch.current++;
+      aliveRef.current = false;
+      list.current++;
+      detail.current++;
+      source.current++;
     };
   }, [patient]);
+  /* oxlint-disable react-hooks/exhaustive-deps -- effect is intentionally keyed on patient/permission changes; api, base and load helpers are re-created each render and adding them would refetch in a loop */
   useEffect(() => {
     if (read) reload();
   }, [patient, read]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
   const active = (epoch) => alive.current && epoch === detailEpoch.current;
   async function reload(append = false) {
     const epoch = ++listEpoch.current;

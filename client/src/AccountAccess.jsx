@@ -22,9 +22,11 @@ export default function AccountAccess({ user, patient, api, refreshUser, onBusy 
   const [saving, setSaving] = useState(false);
   const lock = useRef(false), pending = useRef(null);
   const base = `/patients/${patient}`;
+  /* oxlint-disable react-hooks/exhaustive-deps -- effect is intentionally keyed on patient/permission changes; api, base and load helpers are re-created each render and adding them would refetch in a loop */
   useEffect(() => {
     let active = true;
     if (!owner) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- intentional reset/loading flag when the patient or filters change
     setLoading(true);
     api(base + "/access-grants", { isCurrent: () => active }).then((r) => {
       if (active) setGrants(r.data);
@@ -32,6 +34,7 @@ export default function AccountAccess({ user, patient, api, refreshUser, onBusy 
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [patient, owner]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
   async function change(path, method, body) {
     if (lock.current) return;
     lock.current = true;

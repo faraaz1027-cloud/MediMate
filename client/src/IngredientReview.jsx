@@ -13,13 +13,15 @@ export default function IngredientReview({ api, patient, permissions, onBusy }) 
   const [history,setHistory] = useState([]), [next,setNext] = useState(null), [review,setReview] = useState(null);
   const [note,setNote] = useState(""), [error,setError] = useState(""), [busy,setBusy] = useState(false);
   const lock = useRef(false), mutation = useRef(null), epoch = useRef(0);
+  /* oxlint-disable react-hooks/exhaustive-deps -- effect is intentionally keyed on patient/permission changes; api, base and load helpers are re-created each render and adding them would refetch in a loop */
   useEffect(() => {
-    const current = ++epoch.current, controller = new AbortController();
+    const epochRef = epoch, current = ++epochRef.current, controller = new AbortController();
     if (read) Promise.all([api(base + "/cabinet-items?status=all&limit=100",{signal:controller.signal}),api(base + "/ingredient-reviews",{signal:controller.signal})])
       .then(([a,b]) => { if (epoch.current !== current) return; setItems(a.data); setCursor(a.meta?.nextCursor); setHistory(b.data.reviews); setNext(b.data.next); })
       .catch(e => { if (epoch.current === current) setError(e.message); });
-    return () => { epoch.current++; controller.abort(); };
+    return () => { epochRef.current++; controller.abort(); };
   },[patient,read]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
   async function run(fn) {
     if (lock.current) return;
     lock.current = true; setBusy(true); onBusy(true); setError("");

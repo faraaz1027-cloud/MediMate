@@ -122,6 +122,31 @@ export function createRxNorm({
       if (ingredients.size > 20) throw unavailable();
       return { externalId, ingredients: [...ingredients.values()].sort((a,b) => a.externalId.localeCompare(b.externalId)), sourceUrl, retrievedAt: r.retrievedAt, provider: "rxnorm_ingredients" };
     },
+    // Ingredients, clinical strengths and dose forms shown before a user selects.
+    async details(externalId) {
+      if (!/^\d{1,12}$/.test(externalId)) throw unavailable();
+      const path = `rxcui/${externalId}/related.json?tty=IN+SCDC+DF`;
+      const r = await json(path);
+      const g = r.value.relatedGroup;
+      if (!g || (g.rxcui != null && g.rxcui !== externalId) || !Array.isArray(g.conceptGroup)) throw unavailable();
+      const found = { IN: new Set(), SCDC: new Set(), DF: new Set() };
+      for (const group of g.conceptGroup) {
+        if (!group || !Object.hasOwn(found, group.tty) || (group.conceptProperties != null && !Array.isArray(group.conceptProperties))) throw unavailable();
+        for (const p of group.conceptProperties || []) {
+          if (!p || p.tty !== group.tty || p.suppress !== "N" || typeof p.name !== "string" || !p.name.trim() || p.name.length > 500) throw unavailable();
+          found[group.tty].add(p.name);
+        }
+      }
+      if (Object.values(found).some((names) => names.size > 20)) throw unavailable();
+      const sorted = (names) => [...names].sort((a, b) => a.localeCompare(b));
+      return {
+        ingredients: sorted(found.IN),
+        strengths: sorted(found.SCDC),
+        forms: sorted(found.DF),
+        sourceUrl: "https://rxnav.nlm.nih.gov/REST/" + path,
+        retrievedAt: r.retrievedAt,
+      };
+    },
     async search(q) {
       const r = await json(
         "drugs.json?name=" + encodeURIComponent(q),

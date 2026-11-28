@@ -1,6 +1,30 @@
 import { useEffect, useRef, useState } from "react";
 import ValidatedForm from "./ValidatedForm.jsx";
 
+const listed = (values) => (values?.length ? values.join("; ") : "Not listed by RxNorm");
+const shownStatus = (item) =>
+  item.status === "active" ? item.usageStatus || "active" : item.status;
+
+function MedicineDetails({ details }) {
+  if (!details)
+    return (
+      <p>
+        Ingredients, strength and form are unavailable from RxNorm right now.
+        Check the full source name and your product.
+      </p>
+    );
+  return (
+    <dl className="medicine-details" aria-label="RxNorm ingredients, strength and form">
+      <dt>Ingredients</dt>
+      <dd>{listed(details.ingredients)}</dd>
+      <dt>Strength</dt>
+      <dd>{listed(details.strengths)}</dd>
+      <dt>Dose form</dt>
+      <dd>{listed(details.forms)}</dd>
+    </dl>
+  );
+}
+
 export default function MedicineCabinet({ api, patient, permissions, onBusy }) {
   const read = permissions.includes("cabinet.read"),
     write = permissions.includes("cabinet.write"),
@@ -23,7 +47,8 @@ export default function MedicineCabinet({ api, patient, permissions, onBusy }) {
     [detail, setDetail] = useState(null),
     [history, setHistory] = useState([]),
     [historyCursor, setHistoryCursor] = useState(null),
-    [candidate, setCandidate] = useState(null);
+    [candidate, setCandidate] = useState(null),
+    [inspected, setInspected] = useState({});
   const [name, setName] = useState(""),
     [strength, setStrength] = useState(""),
     [form, setForm] = useState(""),
@@ -39,18 +64,25 @@ export default function MedicineCabinet({ api, patient, permissions, onBusy }) {
     lock = useRef(false),
     pending = useRef(null);
   useEffect(() => {
-    alive.current = true;
+    const aliveRef = alive,
+      list = listEpoch,
+      search = searchEpoch,
+      detail = detailEpoch;
+    aliveRef.current = true;
     return () => {
-      alive.current = false;
-      listEpoch.current++;
-      searchEpoch.current++;
-      detailEpoch.current++;
+      aliveRef.current = false;
+      list.current++;
+      search.current++;
+      detail.current++;
     };
   }, [patient]);
+  /* oxlint-disable react-hooks/exhaustive-deps -- effect is intentionally keyed on patient/permission changes; load helpers are re-created each render and adding them would refetch in a loop */
   useEffect(() => {
     if (read) reload();
+    // oxlint-disable-next-line react/set-state-in-effect -- intentional reset/loading flag when the patient or filters change
     else setRows([]);
   }, [patient, read, filters]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
   async function reload(append = false) {
     const epoch = ++listEpoch.current;
     setLoading(true);
@@ -130,7 +162,10 @@ export default function MedicineCabinet({ api, patient, permissions, onBusy }) {
     const epoch = ++searchEpoch.current;
     setSearching(true);
     setSearchError("");
-    if (!append) setResults(null);
+    if (!append) {
+      setResults(null);
+      setInspected({});
+    }
     const qs = new URLSearchParams({ q: query, limit: "20" });
     if (append && searchCursor) qs.set("cursor", searchCursor);
     try {
@@ -152,6 +187,24 @@ export default function MedicineCabinet({ api, patient, permissions, onBusy }) {
       if (alive.current && epoch === searchEpoch.current) setSearching(false);
     }
   }
+  // Shows ingredients, strength and form without selecting the result.
+  async function inspect(c) {
+    const epoch = searchEpoch.current;
+    setSearchError("");
+    setInspected((old) => ({ ...old, [c.externalId]: "loading" }));
+    try {
+      const r = await api(base + "/medicine-search/" + c.externalId, {
+        isCurrent: () => alive.current && epoch === searchEpoch.current,
+      });
+      if (!alive.current || epoch !== searchEpoch.current) return;
+      setInspected((old) => ({ ...old, [c.externalId]: { details: r.data.details } }));
+    } catch (e) {
+      if (alive.current && epoch === searchEpoch.current) {
+        setInspected((old) => ({ ...old, [c.externalId]: undefined }));
+        setSearchError(e.message);
+      }
+    }
+  }
   async function choose(c) {
     const epoch = ++searchEpoch.current;
     setSearching(true);
@@ -164,6 +217,10 @@ export default function MedicineCabinet({ api, patient, permissions, onBusy }) {
       fresh();
       setCandidate(r.data);
       setName(r.data.displayName);
+      // Prefilled from RxNorm; the user still reviews and may correct them.
+      const prefill = (values) => (values || []).join("; ").slice(0, 200);
+      setStrength(prefill(r.data.details?.strengths));
+      setForm(prefill(r.data.details?.forms));
     } catch (e) {
       if (alive.current && epoch === searchEpoch.current)
         setSearchError(e.message);
@@ -323,6 +380,16 @@ export default function MedicineCabinet({ api, patient, permissions, onBusy }) {
                     <a href={c.sourceUrl} target="_blank" rel="noreferrer">
                       RxNorm source for {c.externalId}
                     </a>
+                    <button
+                      disabled={saving || searching || inspected[c.externalId] === "loading"}
+                      onClick={() => inspect(c)}
+                    >
+                      Inspect {c.externalId}
+                    </button>
+                    {inspected[c.externalId] === "loading" && <p role="status">Loading details…</p>}
+                    {inspected[c.externalId]?.details !== undefined && (
+                      <MedicineDetails details={inspected[c.externalId].details} />
+                    )}
                     {write && (
                       <button
                         disabled={saving || searching}
@@ -388,7 +455,7 @@ export default function MedicineCabinet({ api, patient, permissions, onBusy }) {
                 {candidate || detail?.entryType === "external"
                   ? "RxNorm · selected identity"
                   : "Manual · user-entered, unverified"}
-                {detail ? ` · ${detail.status}` : ""}
+                {detail ? ` · ${shownStatus(detail)}` : ""}
               </p>
               {external && (
                 <p>
@@ -401,6 +468,7 @@ export default function MedicineCabinet({ api, patient, permissions, onBusy }) {
                   {external.snapshot?.displayName || external.displayName}.
                 </p>
               )}
+              {candidate && <MedicineDetails details={candidate.details} />}
               <ValidatedForm onSubmit={save}>
                 <fieldset disabled={saving || !editable}>
                   <label>
@@ -439,10 +507,9 @@ export default function MedicineCabinet({ api, patient, permissions, onBusy }) {
                     />
                   </label>
                   <p className="hint">
-                    Strength and form here are your transcription. Check the
-                    selected source name and your product; these fields are not
-                    parsed or clinically verified. Ingredient verification and
-                    medicine information cards are later steps.
+                    Strength and form are prefilled from RxNorm when available.
+                    Check them against your product and correct them if needed;
+                    they are not clinically verified.
                   </p>
                   {selected && (
                     <>
@@ -525,7 +592,7 @@ export default function MedicineCabinet({ api, patient, permissions, onBusy }) {
                     {history.map((h) => (
                       <li key={h.id}>
                         <strong>
-                          Revision {h.revisionNumber} · {h.snapshot.status}
+                          Revision {h.revisionNumber} · {shownStatus(h.snapshot)}
                         </strong>
                         <p>
                           {h.snapshot.displayName} ·{" "}
@@ -635,7 +702,7 @@ export default function MedicineCabinet({ api, patient, permissions, onBusy }) {
                       {row.entryType === "external"
                         ? "RxNorm · selected identity"
                         : "Manual · user-entered, unverified"}{" "}
-                      · {row.status === "active" ? row.usageStatus || "active" : row.status}
+                      · {shownStatus(row)}
                     </p>
                     <p>
                       {row.strengthText || ""} {row.form || ""}

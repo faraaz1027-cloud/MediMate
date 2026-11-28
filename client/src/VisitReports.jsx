@@ -6,7 +6,10 @@ export default function VisitReports({api,patient,permissions,onBusy}) {
   const [summary,setSummary]=useState(null),[notes,setNotes]=useState([]),[report,setReport]=useState(null),[edit,setEdit]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const lock=useRef(false),receipt=useRef(null);
   const [exports,setExports]=useState([]),[next,setNext]=useState(null);
+  /* oxlint-disable react-hooks/exhaustive-deps -- effect is intentionally keyed on patient/permission changes; api, base and load helpers are re-created each render and adding them would refetch in a loop */
   useEffect(()=>{let active=true;const c=new AbortController();if(read)api(base+"/report-exports",{signal:c.signal}).then(r=>{if(active){setExports(r.data.exports);setNext(r.data.next);}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;c.abort();};},[patient,read]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
+  // oxlint-disable-next-line react/set-state-in-effect -- intentional reset/loading flag when the patient or filters change
   useEffect(()=>{setSummary(null);setNotes([]);setReport(null);setEdit(null);},[patient]);
   async function run(fn){if(lock.current)return;lock.current=true;setBusy(true);onBusy(true);setError("");try{await fn();}catch(e){setError(e.message);}finally{lock.current=false;setBusy(false);onBusy(false);}}
   const query=()=>"?"+new URLSearchParams({fromUTC:from,toUTC:to,timezone:zone});
@@ -28,6 +31,7 @@ export default function VisitReports({api,patient,permissions,onBusy}) {
     <h3>Visit and health notes</h3>
     {write&&<form key={edit?.id||"new-note"} onSubmit={e=>{e.preventDefault();const form=e.currentTarget,data=new FormData(form);run(async()=>{await save(base+"/health-notes"+(edit?"/"+edit.id:""),edit?"PATCH":"POST",edit?{expectedRevision:edit.revision,text:data.get("text"),reason:data.get("reason")}:{text:data.get("text"),recordedAt:data.get("recordedAt")});await load();receipt.current=null;setEdit(null);form.reset();});}}>
       <label>Visit note<textarea name="text" required maxLength={2000} defaultValue={edit?.text||""} disabled={busy}/></label>
+      {/* oxlint-disable-next-line react/purity -- initial default value only; the form is keyed per note */}
       {edit?<label>Reason for note revision<input name="reason" required maxLength={500} disabled={busy}/></label>:<label>Note recorded at UTC<input name="recordedAt" required defaultValue={new Date().toISOString()} disabled={busy}/></label>}
       <button disabled={busy}>{edit?"Save note revision":"Save health note"}</button>{edit&&<button type="button" disabled={busy} onClick={()=>setEdit(null)}>Cancel note edit</button>}
     </form>}

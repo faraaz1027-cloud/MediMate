@@ -160,12 +160,21 @@ export function installTasks(
     }
     return limit;
   }
-  function sendPage(req, res, rows, limit) {
+  // Names for people recorded on notes and history, including former caregivers.
+  async function names(userIds) {
+    const wanted = [...new Set(userIds.filter(Boolean).map(String))];
+    const users = wanted.length
+      ? await db.list("User", { _id: { $in: wanted } }, wanted.length)
+      : [];
+    const found = new Map(users.map((u) => [String(u._id), u.displayName]));
+    return (userId) => found.get(String(userId)) || "Unknown user";
+  }
+  function sendPage(req, res, rows, limit, describe = (doc) => doc) {
     const more = rows.length > limit;
     rows.splice(limit);
     const last = rows.at(-1);
     res.json({
-      data: rows.map(publicDoc),
+      data: rows.map((row) => describe(publicDoc(row))),
       meta: {
         requestId: req.requestId,
         limit,
@@ -417,7 +426,12 @@ export function installTasks(
     const t = await task(req);
     const filter = { patientId: req.patient._id, taskId: t._id, deletedAt: null };
     const limit = page(req, ["limit", "cursor"], filter);
-    sendPage(req, res, await db.list("TaskNote", filter, limit + 1), limit);
+    const rows = await db.list("TaskNote", filter, limit + 1);
+    const nameOf = await names(rows.map((n) => n.authorUserId));
+    sendPage(req, res, rows, limit, (note) => ({
+      ...note,
+      authorName: nameOf(note.authorUserId),
+    }));
   });
   for (const method of ["patch", "delete"]) {
     patient[method]("/tasks/:taskId/notes/:noteId", csrf, scope("task.write"), async (req, res) => {
@@ -513,7 +527,22 @@ export function installTasks(
           taskId: id(req.params.taskId),
         },
         limit = page(req, ["limit", "cursor"], filter);
-      sendPage(req, res, await db.list("TaskEvent", filter, limit + 1), limit);
+      const rows = await db.list("TaskEvent", filter, limit + 1);
+      const nameOf = await names(
+        rows.flatMap((e) => [e.actorUserId, e.snapshot?.assigneeUserId]),
+      );
+      sendPage(req, res, rows, limit, (e) => ({
+        ...e,
+        actorName: nameOf(e.actorUserId),
+        ...(e.snapshot?.assigneeUserId
+          ? {
+              snapshot: {
+                ...e.snapshot,
+                assigneeName: nameOf(e.snapshot.assigneeUserId),
+              },
+            }
+          : {}),
+      }));
     },
   );
   patient.get(

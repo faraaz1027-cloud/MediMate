@@ -56,12 +56,14 @@ export default function PharmacyCoordination({
     [],
   );
 
+  /* oxlint-disable react-hooks/exhaustive-deps -- effect is intentionally keyed on patient/permission changes; api, base and load helpers are re-created each render and adding them would refetch in a loop */
   useEffect(() => {
     const controller = new AbortController();
     const options = {
       signal: controller.signal,
       isCurrent: () => !controller.signal.aborted,
     };
+    // oxlint-disable-next-line react/set-state-in-effect -- intentional reset/loading flag when the patient or filters change
     setSetupError("");
     Promise.all([
       api(base + "/pharmacy-preferences", options),
@@ -78,6 +80,7 @@ export default function PharmacyCoordination({
       });
     return () => controller.abort();
   }, [base, canAssign, refresh]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
 
   function setCoordinate(key, value) {
     locationEpoch.current++;

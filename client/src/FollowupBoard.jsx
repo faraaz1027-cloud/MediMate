@@ -5,7 +5,9 @@ export default function FollowupBoard({api,patient,permissions,owner,onBusy}) {
   const [enabled,setEnabled]=useState(false),[delay,setDelay]=useState(30),[caregiver,setCaregiver]=useState(""),[consent,setConsent]=useState(false),[outcome,setOutcome]=useState("contacted_patient"),[note,setNote]=useState("");
   const locked=useRef(false),receipt=useRef(null);
   async function load(){const r=await api(base+"/followups");setRows(r.data.followups);setNext(r.data.next);}
+  /* oxlint-disable react-hooks/exhaustive-deps -- effect is intentionally keyed on patient/permission changes; api, base and load helpers are re-created each render and adding them would refetch in a loop */
   useEffect(()=>{let active=true;const c=new AbortController();if(read)Promise.all([api(base+"/followups",{signal:c.signal}),owner?api(base+"/followup-settings",{signal:c.signal}):null]).then(([a,b])=>{if(!active)return;setRows(a.data.followups);setNext(a.data.next);if(b){setPref(b.data);setEnabled(b.data.settings.enabled);setDelay(b.data.settings.delayMinutes);setCaregiver(b.data.settings.caregiverUserId||"");}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;c.abort();};},[patient,read,owner]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
   async function run(fn){if(locked.current)return;locked.current=true;setBusy(true);onBusy(true);setError("");try{await fn();}catch(e){setError(e.message);}finally{locked.current=false;setBusy(false);onBusy(false);}}
   async function save(url,method,body){const signature=JSON.stringify([url,method,body]);if(receipt.current?.signature!==signature)receipt.current={signature,key:crypto.randomUUID()};const r=await api(url,{method,body:JSON.stringify(body),headers:{"Idempotency-Key":receipt.current.key}});receipt.current=null;return r.data;}
   async function open(id){const r=await api(base+"/followups/"+id);setDetail(r.data);}

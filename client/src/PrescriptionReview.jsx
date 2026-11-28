@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import ValidatedForm from "./ValidatedForm.jsx";
+import {
+  parsePrescriptionText,
+  nextLineNumber,
+  numberAgainst,
+} from "./prescriptionOcr.js";
 
 const emptyLine = (lineNumber = 1) => ({
   lineNumber,
@@ -24,6 +29,48 @@ const units = [
   "unit",
   "application",
 ];
+
+const blankLines = (lines) =>
+  lines.every(
+    (x) => !x.medicineText && !x.instructionsText && !x.strengthText,
+  );
+
+function ChangeList({ comparison }) {
+  const nothing =
+    !comparison.added.length &&
+    !comparison.removed.length &&
+    !comparison.changed.length;
+  return (
+    <>
+      {nothing && <p>No instruction differences.</p>}
+      <ul>
+        {comparison.added.map((x) => (
+          <li className="change change-added" key={"add" + x.lineNumber}>
+            Added line {x.lineNumber}: {x.medicineText}
+          </li>
+        ))}
+        {comparison.removed.map((x) => (
+          <li className="change change-removed" key={"remove" + x.lineNumber}>
+            Removed line {x.lineNumber}: {x.medicineText}
+          </li>
+        ))}
+        {comparison.changed.map((x) => (
+          <li className="change change-edited" key={x.lineNumber}>
+            Changed line {x.lineNumber}
+            <ul>
+              {x.fields.map((f) => (
+                <li key={f.field}>
+                  {f.field}: {String(f.before ?? "(empty)")} →{" "}
+                  {String(f.after ?? "(empty)")}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
 
 export default function PrescriptionReview({
   api,
@@ -53,7 +100,8 @@ export default function PrescriptionReview({
     [source, setSource] = useState(null),
     [corrections, setCorrections] = useState("");
   const [dirty, setDirty] = useState(false),
-    [reviewed, setReviewed] = useState(false),
+    [reviewedLines, setReviewedLines] = useState([]),
+    [pendingChanges, setPendingChanges] = useState(null),
     [saving, setSaving] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
@@ -73,29 +121,40 @@ export default function PrescriptionReview({
     worker = useRef(null),
     fileInput = useRef(null);
   const base = `/patients/${patient}/prescriptions`;
+  /* oxlint-disable react-hooks/exhaustive-deps -- effect is intentionally keyed on patient/permission changes; api, base and load helpers are re-created each render and adding them would refetch in a loop */
   useEffect(() => {
-    alive.current = true;
+    const aliveRef = alive,
+      list = listGeneration,
+      detail = detailGeneration,
+      ocr = ocrGeneration,
+      ocrWorker = worker;
+    aliveRef.current = true;
     if (read) reload();
     return () => {
-      alive.current = false;
-      listGeneration.current++;
-      detailGeneration.current++;
-      ocrGeneration.current++;
-      worker.current?.terminate();
+      aliveRef.current = false;
+      list.current++;
+      detail.current++;
+      ocr.current++;
+      ocrWorker.current?.terminate();
     };
   }, [patient, read]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
   const current = () => alive.current;
+  /* oxlint-disable react-hooks/exhaustive-deps -- effect is intentionally keyed on patient/permission changes; api, base and load helpers are re-created each render and adding them would refetch in a loop */
   useEffect(() => {
+    const cabinet = cabinetGeneration;
     if (cabinetRead) loadCabinetChoices();
     else {
+      // oxlint-disable-next-line react/set-state-in-effect -- intentional reset/loading flag when the patient or filters change
       setCabinetChoices([]);
       setCabinetCursor(null);
       setCabinetLoading(false);
     }
     return () => {
-      cabinetGeneration.current++;
+      cabinet.current++;
     };
   }, [patient, cabinetRead]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
   async function loadCabinetChoices(append = false) {
     const token = ++cabinetGeneration.current;
     setCabinetLoading(true);
@@ -152,7 +211,7 @@ export default function PrescriptionReview({
     setError("");
     setHistorical(null);
     setComparison(null);
-    setReviewed(false);
+    setReviewedLines([]);
     try {
       const opts = {
         isCurrent: () => current() && token === detailGeneration.current,
@@ -194,7 +253,7 @@ export default function PrescriptionReview({
     setProgress("");
     if (fileInput.current) fileInput.current.value = "";
     setCorrections("");
-    setReviewed(false);
+    setReviewedLines([]);
     setDirty(false);
     setError("");
     setNotice("");
@@ -204,7 +263,7 @@ export default function PrescriptionReview({
       old.map((line, i) => (i === index ? { ...line, [field]: value } : line)),
     );
     setDirty(true);
-    setReviewed(false);
+    setReviewedLines([]);
   }
   function payloadLines() {
     return lines.map((line) =>
@@ -290,6 +349,30 @@ export default function PrescriptionReview({
         )
       : mutation(base, "POST", { ...body, title });
   }
+  function suggested(text) {
+    const previous = detail?.currentVersion?.instructions || [];
+    return numberAgainst(parsePrescriptionText(text), previous).map((x) => ({
+      ...emptyLine(x.lineNumber),
+      ...x,
+    }));
+  }
+  function fillFromSuggestions() {
+    const parsed = suggested(ocrText);
+    if (!parsed.length) {
+      setProgress(
+        "No medicine line with a name and strength was found. Edit the suggestions or enter the fields yourself.",
+      );
+      return;
+    }
+    if (
+      !blankLines(lines) &&
+      !window.confirm("Replace the instruction fields with the OCR suggestions?")
+    )
+      return;
+    setLines(parsed);
+    setDirty(true);
+    setReviewedLines([]);
+  }
   async function scan(file) {
     if (!file) return;
     const epoch = ++ocrGeneration.current;
@@ -354,7 +437,7 @@ export default function PrescriptionReview({
       setSource(metadata);
       setOcrText("");
       setDirty(true);
-      setReviewed(false);
+      setReviewedLines([]);
       const task = (async () => {
         const { createWorker } = await import("tesseract.js");
         instance = await createWorker("eng", 1, {
@@ -391,10 +474,15 @@ export default function PrescriptionReview({
         confidence: result.confidence,
         ocrStatus: suggestion.trim() ? "succeeded" : "failed",
       });
+      const parsed = suggested(suggestion);
+      const filled = parsed.length > 0 && blankLines(lines);
+      if (filled) setLines(parsed);
       setProgress(
-        suggestion.trim()
-          ? "OCR suggestions ready. Correct them and complete every field before saving and reviewing."
-          : "No readable text found. Enter the draft manually; nothing has been confirmed.",
+        !suggestion.trim()
+          ? "No readable text found. Enter the draft manually; nothing has been confirmed."
+          : filled
+            ? `OCR suggestions ready. ${parsed.length} medicine line(s) filled in below. Check each against your image, complete missing fields and clear its review flag.`
+            : "OCR suggestions ready. Correct them and complete every field before saving and reviewing.",
       );
     } catch (e) {
       if (current() && epoch === ocrGeneration.current) {
@@ -425,6 +513,36 @@ export default function PrescriptionReview({
   const draft = detail?.draftVersion,
     active = detail?.prescription.status !== "archived",
     editable = write && (!selected || (read && draft && active));
+  const replacing = !!(detail?.currentVersion && draft);
+  const changesKey = replacing
+    ? `${selected}/${detail.currentVersion.id}/${draft.id}/${draft.revision}`
+    : "";
+  /* oxlint-disable react-hooks/exhaustive-deps -- keyed on the exact pair of versions; api and base are re-created each render */
+  useEffect(() => {
+    if (!changesKey) return;
+    let active = true;
+    const [record, before, after] = changesKey.split("/");
+    api(
+      base +
+        `/${record}/comparison?fromVersionId=${before}&toVersionId=${after}`,
+      { isCurrent: () => active },
+    )
+      .then((r) => {
+        if (active) setPendingChanges({ key: changesKey, data: r.data });
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [changesKey]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
+  const changes =
+    pendingChanges?.key === changesKey ? pendingChanges.data : null;
+  const allReviewed = !!draft?.instructions.every((x) =>
+    reviewedLines.includes(x.lineNumber),
+  );
   const readyForReview = draft?.instructions.every(
     (x) =>
       !x.clarificationRequired &&
@@ -503,10 +621,16 @@ export default function PrescriptionReview({
                       onChange={(e) => {
                         setOcrText(e.target.value);
                         setDirty(true);
-                        setReviewed(false);
+                        setReviewedLines([]);
                       }}
                     />
                   </label>
+                  <button
+                    disabled={saving || scanning || !ocrText.trim()}
+                    onClick={fillFromSuggestions}
+                  >
+                    Fill fields from OCR suggestions
+                  </button>
                   <button
                     disabled={saving || scanning || !ocrText.trim()}
                     onClick={() =>
@@ -687,7 +811,7 @@ export default function PrescriptionReview({
                           onClick={() => {
                             setLines((old) => old.filter((_, n) => n !== i));
                             setDirty(true);
-                            setReviewed(false);
+                            setReviewedLines([]);
                           }}
                         >
                           Remove instruction {line.lineNumber}
@@ -702,11 +826,15 @@ export default function PrescriptionReview({
                       setLines((old) => [
                         ...old,
                         emptyLine(
-                          Math.max(...old.map((x) => x.lineNumber)) + 1,
+                          nextLineNumber(
+                            old,
+                            detail?.currentVersion?.instructions || [],
+                            draft?.instructions || [],
+                          ),
                         ),
                       ]);
                       setDirty(true);
-                      setReviewed(false);
+                      setReviewedLines([]);
                     }}
                   >
                     Add instruction
@@ -721,7 +849,7 @@ export default function PrescriptionReview({
                         onChange={(e) => {
                           setCorrections(e.target.value);
                           setDirty(true);
-                          setReviewed(false);
+                          setReviewedLines([]);
                         }}
                       />
                     </label>
@@ -792,23 +920,67 @@ export default function PrescriptionReview({
                 return mutation(
                   base + `/${selected}/versions/${draft.id}/confirm`,
                   "POST",
-                  { expectedRevision: draft.revision, reviewed },
+                  { expectedRevision: draft.revision, reviewed: allReviewed },
                 );
               }}
             >
+              {replacing && (
+                <section aria-label="Changes awaiting confirmation">
+                  <h3>
+                    Changes from confirmed version{" "}
+                    {detail.currentVersion.versionNumber}
+                  </h3>
+                  {changes ? (
+                    <ChangeList comparison={changes} />
+                  ) : (
+                    <p role="status">Loading changes…</p>
+                  )}
+                  {dirty && <p>Save the draft to refresh these changes.</p>}
+                </section>
+              )}
               <fieldset
-                disabled={saving || scanning || dirty || !readyForReview}
+                disabled={
+                  saving ||
+                  scanning ||
+                  dirty ||
+                  !readyForReview ||
+                  (replacing && !changes)
+                }
               >
-                <label className="check">
-                  <input
-                    name="reviewed"
-                    type="checkbox"
-                    required
-                    checked={reviewed}
-                    onChange={(e) => setReviewed(e.target.checked)}
-                  />
-                  I reviewed every instruction and resolved all ambiguities
-                </label>
+                <legend>Review and confirm each medicine</legend>
+                {draft.instructions.map((x) => (
+                  <label className="check" key={x.lineNumber}>
+                    <input
+                      name={`reviewed-${x.lineNumber}`}
+                      type="checkbox"
+                      required
+                      checked={reviewedLines.includes(x.lineNumber)}
+                      onChange={(e) => {
+                        const ticked = e.target.checked;
+                        setReviewedLines((old) =>
+                          ticked
+                            ? [...old, x.lineNumber]
+                            : old.filter((n) => n !== x.lineNumber),
+                        );
+                      }}
+                    />
+                    <span>
+                      I reviewed line {x.lineNumber}: {x.medicineText}
+                      <small>
+                        {" "}
+                        {[
+                          x.strengthText,
+                          x.instructionsText,
+                          [x.doseQuantity, x.doseUnit].filter(Boolean).join(" "),
+                          x.frequencyText,
+                          x.durationText,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </span>
+                  </label>
+                ))}
                 <button>Confirm reviewed version</button>
               </fieldset>
               {dirty && <p>Save draft changes before confirmation.</p>}
@@ -1058,36 +1230,7 @@ export default function PrescriptionReview({
               {comparison && (
                 <section aria-label="Version comparison">
                   <h3>Version comparison</h3>
-                  {!comparison.added.length &&
-                    !comparison.removed.length &&
-                    !comparison.changed.length && (
-                      <p>No instruction differences.</p>
-                    )}
-                  <ul>
-                    {comparison.added.map((x) => (
-                      <li key={"add" + x.lineNumber}>
-                        Added line {x.lineNumber}: {x.medicineText}
-                      </li>
-                    ))}
-                    {comparison.removed.map((x) => (
-                      <li key={"remove" + x.lineNumber}>
-                        Removed line {x.lineNumber}: {x.medicineText}
-                      </li>
-                    ))}
-                    {comparison.changed.map((x) => (
-                      <li key={x.lineNumber}>
-                        Changed line {x.lineNumber}
-                        <ul>
-                          {x.fields.map((f) => (
-                            <li key={f.field}>
-                              {f.field}: {String(f.before ?? "(empty)")} →{" "}
-                              {String(f.after ?? "(empty)")}
-                            </li>
-                          ))}
-                        </ul>
-                      </li>
-                    ))}
-                  </ul>
+                  <ChangeList comparison={comparison} />
                 </section>
               )}
             </>

@@ -172,6 +172,18 @@ test(
         const members = (await owner.call("GET", patient + "/task-assignees"))
           .body.data;
         assert.ok(members.some((m) => m.id === c.user.id));
+        // History shows people by name, not only by user ID.
+        const [first] = (
+          await owner.call("GET", route + `/${task.id}/history`)
+        ).body.data;
+        assert.equal(
+          first.snapshot.assigneeName,
+          members.find((m) => m.id === c.user.id).displayName,
+        );
+        assert.equal(
+          first.actorName,
+          members.find((m) => m.id === first.actorUserId).displayName,
+        );
         assert.equal(
           (
             await owner.call("POST", route, {

@@ -7,7 +7,7 @@
     "server"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "check:publication": "node scripts/check-publication.mjs",
@@ -16,6 +16,7 @@
     "dev:client": "npm run dev -w client",
     "dev:server": "npm run dev -w server",
     "build": "npm run build -w client",
+    "lint": "npm run lint -w client",
     "test:api": "node verification/step18/api.mjs",
     "test:ui": "node --experimental-vm-modules verification/step18/run.mjs",
     "verify": "node scripts/verify.mjs",

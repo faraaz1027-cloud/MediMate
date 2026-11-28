@@ -6,7 +6,9 @@ export default function EducationalAssistant({api,patient,permissions,onBusy}) {
   const [question,setQuestion]=useState(suggestions[0]),[history,setHistory]=useState([]),[next,setNext]=useState(null),[answer,setAnswer]=useState(null);
   const [error,setError]=useState(""),[busy,setBusy]=useState(false);
   const lock=useRef(false),receipt=useRef(null);
+  /* oxlint-disable react-hooks/exhaustive-deps -- effect is intentionally keyed on patient/permission changes; api, base and load helpers are re-created each render and adding them would refetch in a loop */
   useEffect(()=>{let active=true;const c=new AbortController();if(read) Promise.all([api(base+"/cabinet-items?status=all&limit=100",{signal:c.signal}),api(base+"/educational-answers",{signal:c.signal})]).then(([a,b])=>{if(active){setItems(a.data);setCursor(a.meta?.nextCursor);setHistory(b.data.answers);setNext(b.data.next);}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;c.abort();};},[patient,read]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
   async function run(fn){if(lock.current)return;lock.current=true;setBusy(true);onBusy(true);setError("");try{await fn();}catch(e){setError(e.message);}finally{lock.current=false;setBusy(false);onBusy(false);}}
   async function save(path,method,body){const signature=JSON.stringify([path,method,body]);if(receipt.current?.signature!==signature)receipt.current={signature,key:crypto.randomUUID()};const r=await api(path,{method,body:JSON.stringify(body),headers:{"Idempotency-Key":receipt.current.key}});return r.data;}
   async function open(id){const r=await api(base+"/educational-answers/"+id);receipt.current=null;setAnswer(r.data);setHistory(v=>[r.data,...v.filter(x=>x.id!==id)]);}

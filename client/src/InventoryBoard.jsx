@@ -40,11 +40,13 @@ export default function InventoryBoard({ api, patient, permissions, onBusy }) {
   const stock = detail?.stock.cabinetItemId === selected ? detail.stock : null;
   const path = base + "/cabinet-items/" + selected;
 
+  /* oxlint-disable react-hooks/exhaustive-deps -- effect is intentionally keyed on patient/permission changes; api, base and load helpers are re-created each render and adding them would refetch in a loop */
   useEffect(() => {
     if (!read) return;
     let current = true;
     const controller = new AbortController();
     const options = { signal: controller.signal, isCurrent: () => current };
+    // oxlint-disable-next-line react/set-state-in-effect -- intentional reset/loading flag when the patient or filters change
     setLoading(true);
     Promise.all([
       api(base + "/inventory-items", options),
@@ -72,6 +74,7 @@ export default function InventoryBoard({ api, patient, permissions, onBusy }) {
       controller.abort();
     };
   }, [patient, read, selected, refresh]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
 
   async function writeRequest(url, method, body, message) {
     if (locked.current) return;

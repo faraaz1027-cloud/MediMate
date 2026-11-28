@@ -46,6 +46,20 @@ export function createHttpApp({ db, config, readiness, services = {} }) {
         throw Error(
           "Build the Vite client before starting with SERVE_CLIENT=true.",
         );
+      // Negotiate precompressed public build assets only. API/private responses
+      // never enter this path. Keep identity/range requests on express.static.
+      app.use((req, res, next) => {
+        if (!/^\/assets\/[A-Za-z0-9_.-]+\.(js|css)$/.test(req.path)) return next();
+        res.vary('Accept-Encoding');
+        if (!['GET', 'HEAD'].includes(req.method) || req.headers.range ||
+            !req.acceptsEncodings('gzip') ||
+            !fs.existsSync(path.join(config.clientDir, req.path + '.gz'))) return next();
+        res.type(req.path.endsWith('.js') ? 'application/javascript' : 'text/css');
+        res.set('Content-Encoding', 'gzip');
+        const query = req.url.indexOf('?');
+        req.url = req.path + '.gz' + (query < 0 ? '' : req.url.slice(query));
+        next();
+      });
       app.use(
         express.static(config.clientDir, {
           index: false,

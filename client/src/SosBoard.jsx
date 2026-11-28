@@ -9,7 +9,9 @@ export default function SosBoard({api,patient,permissions,owner,userId,onBusy}) 
   const lock=useRef(false),receipt=useRef(null);
   const [locationPending,setLocationPending]=useState(false);
   async function load(){const [a,b]=await Promise.all([api(base+"/sos-incidents"),owner&&manage?api(base+"/emergency-contacts"):null]);setIncidents(a.data.incidents);setNext(a.data.next);if(b)setContacts(b.data);}
+  /* oxlint-disable react-hooks/exhaustive-deps -- effect is intentionally keyed on patient/permission changes; api, base and load helpers are re-created each render and adding them would refetch in a loop */
   useEffect(()=>{let active=true;const c=new AbortController();Promise.all([api(base+"/sos-incidents",{signal:c.signal}),owner&&manage?api(base+"/emergency-contacts",{signal:c.signal}):null]).then(([a,b])=>{if(active){setIncidents(a.data.incidents);setNext(a.data.next);if(b)setContacts(b.data);}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;c.abort();};},[patient,owner,manage]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
   async function run(fn){if(lock.current)return;lock.current=true;setBusy(true);onBusy(true);setError("");try{await fn();}catch(e){setError(e.message);}finally{lock.current=false;setBusy(false);onBusy(false);}}
   async function save(path,body){const signature=JSON.stringify([path,body]);if(receipt.current?.signature!==signature)receipt.current={signature,key:crypto.randomUUID()};const r=await api(path,{method:"POST",body:JSON.stringify(body),headers:{"Idempotency-Key":receipt.current.key}});return r.data;}
   async function open(id){setDetail((await api(base+"/sos-incidents/"+id)).data);}

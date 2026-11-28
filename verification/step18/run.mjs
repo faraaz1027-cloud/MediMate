@@ -16,6 +16,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { createRequire } from "node:module";
 import { SourceTextModule } from "node:vm";
 import { openFDAFixture, fixtureId, fixtureLabel } from "../step26/fixture.mjs";
@@ -24,6 +26,12 @@ const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../..",
 );
+// Browsers receive the precompressed files, so each must match what Vite wrote.
+const assets = path.join(root, "client/dist/assets");
+const compressed = readdirSync(assets).filter((name) => name.endsWith(".gz"));
+assert.ok(compressed.length, "Expected precompressed build assets.");
+for (const name of compressed)
+  assert.ok(gunzipSync(readFileSync(path.join(assets, name))).equals(readFileSync(path.join(assets, name.slice(0, -3)))), name + " does not match its built file");
 const serverRequire = createRequire(path.join(root, "server/package.json"));
 const mongoose = serverRequire("mongoose"), express = serverRequire("express");
 const { createV1 } = await import(pathToFileURL(path.join(root, "server/v1/app.js")).href);
@@ -181,7 +189,7 @@ try {
   await clickReady(getByRole(body, "button", { name: "Save draft", exact: true }));
   await findByText(body, "DOM prescription", { exact: true });
   await clickReady(
-    getByRole(body, "button", { name: "Medicine cabinet", exact: true }),
+    getByRole(body, "button", { name: "Cabinet", exact: true }),
   );
   await u.type(
     getByLabelText(body, "Medicine name", { exact: true }),
@@ -192,7 +200,7 @@ try {
   );
   await findByText(body, "DOM cabinet", { exact: true });
   await clickReady(
-    getByRole(body, "button", { name: "Caregiver tasks", exact: true }),
+    getByRole(body, "button", { name: "Care tasks", exact: true }),
   );
   await u.type(getByLabelText(body, "Task title"), "DOM task");
   await clickReady(getByRole(body, "button", { name: "Save task", exact: true }));
@@ -274,7 +282,7 @@ try {
   holdList = true;
   await clickReady(getByRole(body, "button", { name: "Refresh", exact: true }));
   await findByText(body, "Loading records…");
-  await clickReady(getByRole(body, "button", { name: "Medicine cabinet", exact: true }));
+  await clickReady(getByRole(body, "button", { name: "Cabinet", exact: true }));
   await findByText(body, "DOM cabinet", { exact: true });
   releaseList();
   await waitFor(() => assert.equal(staleFinished, true), { container: body });
@@ -282,7 +290,7 @@ try {
   await findByText(body, "DOM cabinet", { exact: true });
   assert.ok(getByRole(body, "heading", { name: "Hello, Reviewed profile" }));
   assert.equal(body.textContent.includes("DOM prescription"), false);
-  await clickReady(getByRole(body, "button", { name: "Caregiver tasks", exact: true }));
+  await clickReady(getByRole(body, "button", { name: "Care tasks", exact: true }));
   await u.type(getByLabelText(body, "Task title", { exact: true }), "Invalid assignee test");
   const assigneeField = getByLabelText(body, "Assign to user ID", { exact: true });
   await u.type(assigneeField, "f".repeat(24));
@@ -301,7 +309,7 @@ try {
   await findByText(body, "You do not have permission to create records in this area.");
   assert.equal(getByRole(body, "button", { name: "Save task", exact: true }).disabled, false);
   assert.equal(getByRole(body, "button", { name: "Save task", exact: true }).closest("fieldset").disabled, true);
-  assert.equal(body.querySelector('button[aria-current="page"]').getAttribute('aria-label'), "Caregiver tasks");
+  assert.equal(body.querySelector('button[aria-current="page"]').textContent.trim(), "Care tasks");
   assert.equal([...body.querySelectorAll("nav button")].length, 1);
   // Step 21: exercise the actual editor rather than marking the create/list demo complete.
   await u.selectOptions(getByRole(body, "combobox", { name: "Patient", exact: true }), (await mongoose.model("Patient").findOne({displayName:"DOM owner"}))._id.toString());
@@ -320,7 +328,7 @@ try {
   await clickReady(getByRole(body,"checkbox",{name:"Needs clarification or review",exact:true}));
   await clickReady(getByRole(body,"button",{name:"Save draft",exact:true}));
   await waitFor(()=>assert.equal(getByRole(body,"button",{name:"Confirm reviewed version",exact:true}).matches(":disabled"),false),{container:body});
-  await clickReady(getByRole(body,"checkbox",{name:"I reviewed every instruction and resolved all ambiguities",exact:true}));
+  await clickReady(getByRole(body,"checkbox",{name:/^I reviewed line 1:/}));
   await clickReady(getByRole(body,"button",{name:"Confirm reviewed version",exact:true}));
   await findByRole(body,"heading",{name:"Confirmed version 1",exact:true});
   await clickReady(getByRole(body,"button",{name:"Create replacement draft",exact:true}));
@@ -330,9 +338,11 @@ try {
   await u.type(getByLabelText(body,"Dose quantity",{exact:true}),"2");
   await clickReady(getByRole(body,"button",{name:"Save draft",exact:true}));
   await waitFor(()=>assert.equal(getByRole(body,"button",{name:"Confirm reviewed version",exact:true}).matches(":disabled"),false),{container:body});
+  // The replacement's differences appear before confirmation without pressing Compare.
+  await waitFor(()=>assert.match(getByRole(body,"region",{name:"Changes awaiting confirmation"}).textContent,/doseQuantity: 1\.25 → 2/),{container:body});
   await clickReady(getByRole(body,"button",{name:"Compare versions",exact:true}));
-  await findByText(body,"doseQuantity: 1.25 → 2",{exact:true});
-  await clickReady(getByRole(body,"checkbox",{name:"I reviewed every instruction and resolved all ambiguities",exact:true}));
+  await waitFor(()=>assert.match(getByRole(body,"region",{name:"Version comparison"}).textContent,/doseQuantity: 1\.25 → 2/),{container:body});
+  await clickReady(getByRole(body,"checkbox",{name:/^I reviewed line 1:/}));
   await clickReady(getByRole(body,"button",{name:"Confirm reviewed version",exact:true}));
   await findByRole(body,"heading",{name:"Confirmed version 2",exact:true});
   body=await mount();u=userEvent.setup({document:dom.window.document});
@@ -347,7 +357,7 @@ try {
   assert.equal((await mongoose.model("PrescriptionInstruction").findOne({prescriptionVersionId:firstVersion._id})).doseQuantity.toString(),"1.25");
   assert.equal(String((await mongoose.model("PrescriptionInstruction").findOne({prescriptionVersionId:firstVersion._id})).cabinetItemId),String(sharedCabinetItem._id));
   // Step 22 uses a controlled upstream fixture; the live call is verified separately.
-  await clickReady(getByRole(body,"button",{name:"Medicine cabinet",exact:true}));
+  await clickReady(getByRole(body,"button",{name:"Cabinet",exact:true}));
   await findByText(body,"DOM cabinet",{exact:true});
   await u.type(getByLabelText(body,"Medicine search",{exact:true}),"demo");
   await clickReady(getByRole(body,"button",{name:"Search medicines",exact:true}));
@@ -384,13 +394,13 @@ try {
   body=await mount();u=userEvent.setup({document:dom.window.document});
   await findByRole(body,"heading",{name:"Hello, Reviewed profile"});
   await u.selectOptions(getByRole(body,"combobox",{name:"Patient",exact:true}),(await mongoose.model("Patient").findOne({displayName:"DOM owner"}))._id.toString());
-  await clickReady(getByRole(body,"button",{name:"Medicine cabinet",exact:true}));
+  await clickReady(getByRole(body,"button",{name:"Cabinet",exact:true}));
   await u.selectOptions(getByLabelText(body,"Cabinet status",{exact:true}),"archived");
   await clickReady(await findByRole(body,"button",{name:"View acetaminophen 500 MG Oral Tablet",exact:true}));
   await findByText(body,"Revision 0 · active",{exact:true});
   await findByText(body,"Revision 2 · archived",{exact:true});
   // Step 23 remains usable with Telegram disabled; this is not live Telegram evidence.
-  await clickReady(getByRole(body,"button",{name:"Caregiver tasks",exact:true}));
+  await clickReady(getByRole(body,"button",{name:"Care tasks",exact:true}));
   await findByText(body,"DOM task",{exact:true});
   await clickReady(getByRole(body,"button",{name:"View task DOM task",exact:true}));
   await findByText(body,"Task status: open",{exact:true});
@@ -414,7 +424,7 @@ try {
   body=await mount();u=userEvent.setup({document:dom.window.document});
   await findByRole(body,"heading",{name:"Hello, Reviewed profile"});
   await u.selectOptions(getByRole(body,"combobox",{name:"Patient",exact:true}),(await mongoose.model("Patient").findOne({displayName:"DOM owner"}))._id.toString());
-  await clickReady(getByRole(body,"button",{name:"Caregiver tasks",exact:true}));
+  await clickReady(getByRole(body,"button",{name:"Care tasks",exact:true}));
   await clickReady(await findByRole(body,"button",{name:"View task DOM task reviewed",exact:true}));
   await findByText(body,"Task status: open",{exact:true});
   await waitFor(() => getByText(getByRole(body,"region",{name:"Handover notes",exact:true}),"Synthetic DOM handover",{exact:true,selector:"p"}),{container:body});
@@ -442,7 +452,7 @@ try {
     await clickReady(getByRole(body,"button",{name:"Confirm schedule version",exact:true}));
     await findByText(body,"Schedule confirmed and dose events saved.",{exact:true});
   };
-  await clickReady(getByRole(body,"button",{name:"Medication schedules",exact:true}));
+  await clickReady(getByRole(body,"button",{name:"Schedule",exact:true}));
   await findByText(body,"No schedules yet.",{exact:true});
   await clickReady(getByRole(body,"button",{name:"New schedule",exact:true}));
   await findByRole(body,"option",{name:"DOM prescription · confirmed",exact:true});
@@ -471,7 +481,7 @@ try {
   body=await mount();u=userEvent.setup({document:dom.window.document});
   await findByRole(body,"heading",{name:"Hello, Reviewed profile"});
   await u.selectOptions(getByRole(body,"combobox",{name:"Patient",exact:true}),(await mongoose.model("Patient").findOne({displayName:"DOM owner"}))._id.toString());
-  await clickReady(getByRole(body,"button",{name:"Medication schedules",exact:true}));
+  await clickReady(getByRole(body,"button",{name:"Schedule",exact:true}));
   await clickReady(await findByRole(body,"button",{name:"View schedule Demo medicine",exact:true}));
   await findByText(body,"Schedule version 1",{exact:true}); await findByText(body,"Schedule version 2",{exact:true});
   await u.selectOptions(getByLabelText(body,"Dose event view",{exact:true}),"history");
@@ -489,7 +499,7 @@ try {
   assert.equal((await mongoose.model("Schedule").findOne()).status,"active");
   // Step 26: create a current B1 identity through the UI, then inspect real persisted B2 facts/notes.
   await u.selectOptions(getByRole(body,"combobox",{name:"Patient",exact:true}),(await mongoose.model("Patient").findOne({displayName:"DOM owner"}))._id.toString());
-  await clickReady(getByRole(body,"button",{name:"Medicine cabinet",exact:true}));
+  await clickReady(getByRole(body,"button",{name:"Cabinet",exact:true}));
   await u.type(getByLabelText(body,"Medicine search",{exact:true}),"demo");
   await clickReady(getByRole(body,"button",{name:"Search medicines",exact:true}));
   await clickReady(await findByRole(body,"button",{name:"Select 198440",exact:true}));
@@ -500,7 +510,7 @@ try {
   await clickReady(getByRole(body,"button",{name:"Save medicine",exact:true}));
   await findByRole(body,"heading",{name:"Cabinet item",exact:true});
   const b2Item=await mongoose.model("CabinetItem").findOne({entryType:"external",status:"active"});
-  await clickReady(getByRole(body,"button",{name:"Medicine information",exact:true}));
+  await clickReady(getByRole(body,"button",{name:"Information",exact:true}));
   await findByRole(body,"option",{name:"DOM cabinet · active",exact:true});
   await u.selectOptions(getByLabelText(body,"Cabinet item",{exact:true}),String(sharedCabinetItem._id));
   await clickReady(await findByRole(body,"button",{name:"Find label candidates",exact:true}));
@@ -530,7 +540,7 @@ try {
   body=await mount();u=userEvent.setup({document:dom.window.document});
   await findByRole(body,"heading",{name:"Hello, Reviewed profile"});
   await u.selectOptions(getByRole(body,"combobox",{name:"Patient",exact:true}),(await mongoose.model("Patient").findOne({displayName:"DOM owner"}))._id.toString());
-  await clickReady(getByRole(body,"button",{name:"Medicine information",exact:true}));
+  await clickReady(getByRole(body,"button",{name:"Information",exact:true}));
   await findByRole(body,"option",{name:"acetaminophen 500 MG Oral Tablet · active",exact:true});
   await u.selectOptions(getByLabelText(body,"Cabinet item",{exact:true}),String(b2Item._id));
   await waitFor(()=>assert.equal(getByLabelText(body,"Personal note",{exact:true}).value,"DOM personal note <script>text only</script>"),{container:body});
@@ -541,12 +551,12 @@ try {
   assert.ok(await mongoose.model("SourceRecord").findById(b2Source._id));
   // Step 27 consumes the actual persisted A2 course; advance only this test server's clock.
   c2Clock = new Date(scheduleStart.getTime()+2*86400000+3*3600000+5*60000);
-  await clickReady(getByRole(body,"button",{name:"Today’s doses",exact:true}));
+  await clickReady(getByRole(body,"button",{name:"Today",exact:true}));
   await findByRole(body,"heading",{name:"Welcome back",exact:true});
   await u.type(getByLabelText(body,"Email",{exact:true}),"dom@example.test");await u.type(getByLabelText(body,"Password",{exact:true}),"Synthetic-pass-123!");
   await clickReady(getByRole(body,"button",{name:"Sign in",exact:true}));await findByRole(body,"heading",{name:"Hello, Reviewed profile"});
   await u.selectOptions(getByRole(body,"combobox",{name:"Patient",exact:true}),(await mongoose.model("Patient").findOne({displayName:"DOM owner"}))._id.toString());
-  await clickReady(getByRole(body,"button",{name:"Today’s doses",exact:true}));
+  await clickReady(getByRole(body,"button",{name:"Today",exact:true}));
   const currentEvents=await mongoose.model("DoseOccurrence").find({state:"pending"}).sort({dueAtUTC:1}).lean();
   const setDoseDate=async value=>{const input=getByLabelText(body,"Local date",{exact:true});await waitFor(()=>assert.equal(input.matches(":disabled"),false),{container:body});fireEvent.change(input,{target:{value}});await clickReady(getByRole(body,"button",{name:"Apply dose filters",exact:true}));};
   const rowFor=async d=>{await waitFor(()=>assert.ok(body.querySelector(`[data-testid="dose-${d._id}"]`),"Missing C2 row; date="+getByLabelText(body,"Local date",{exact:true}).value+"; view="+body.textContent.slice(-5000)),{container:body});return body.querySelector(`[data-testid="dose-${d._id}"]`);};
@@ -565,7 +575,7 @@ try {
   assert.equal(await mongoose.model("DoseReminderJob").countDocuments({status:"disabled"}),1);
   body=await mount();u=userEvent.setup({document:dom.window.document});await findByRole(body,"heading",{name:"Hello, Reviewed profile"});
   await u.selectOptions(getByRole(body,"combobox",{name:"Patient",exact:true}),(await mongoose.model("Patient").findOne({displayName:"DOM owner"}))._id.toString());
-  await clickReady(getByRole(body,"button",{name:"Today’s doses",exact:true}));
+  await clickReady(getByRole(body,"button",{name:"Today",exact:true}));
   await setDoseDate(new Date(scheduleStart.getTime()+2*86400000).toISOString().slice(0,10));row=await rowFor(currentEvents[2]);await clickReady(getByRole(row,"button",{name:"View history",exact:true}));
   await findByText(body,"NOT_CONFIGURED",{exact:false});assert.equal((await mongoose.model("DoseOccurrence").findById(currentEvents[2]._id)).state,"pending");
   assert.equal(await mongoose.model("DoseAction").countDocuments(),4);assert.equal(await mongoose.model("DoseReminderAttempt").countDocuments(),0);
@@ -614,11 +624,11 @@ try {
   await clickReady(await findByRole(body, "button", { name: "Complete checklist", exact: true }));
   await findByRole(body, "heading", { name: /Completed checklist/ });
   await findByText(body, "Stock balance: 1 tablet", { exact: true });
-  await clickReady(getByRole(body, "button", { name: "Caregiver tasks", exact: true }));
+  await clickReady(getByRole(body, "button", { name: "Care tasks", exact: true }));
   await clickReady(await findByRole(body, "button", { name: /Collect a refill/ }));
   await findByRole(body, "heading", { name: "Saved collection location", exact: true });
   await findByRole(body, "link", { name: "Synthetic DOM pharmacy on OpenStreetMap", exact: true });
-  await clickReady(getByRole(body,"button",{name:"Today’s doses",exact:true}));
+  await clickReady(getByRole(body,"button",{name:"Today",exact:true}));
   await setDoseDate(dayTwo);
   row = await rowFor(currentEvents[1]);
   await findByText(row, "Inventory: deducted", { exact: true });

@@ -82,8 +82,13 @@ export default function TaskBoard({
     channelEpoch = useRef(0),
     lock = useRef(false),
     pending = useRef(null);
+  /* oxlint-disable react-hooks/exhaustive-deps -- effect is intentionally keyed on patient/permission changes; api, base and load helpers are re-created each render and adding them would refetch in a loop */
   useEffect(() => {
-    alive.current = true;
+    const aliveRef = alive,
+      list = listEpoch,
+      detail = detailEpoch,
+      channel = channelEpoch;
+    aliveRef.current = true;
     if (write)
       api(base + "/task-assignees", { isCurrent: () => alive.current })
         .then((r) => {
@@ -92,15 +97,18 @@ export default function TaskBoard({
         .catch(() => {});
     refreshChannels();
     return () => {
-      alive.current = false;
-      listEpoch.current++;
-      detailEpoch.current++;
-      channelEpoch.current++;
+      aliveRef.current = false;
+      list.current++;
+      detail.current++;
+      channel.current++;
     };
   }, [patient, read, write]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
+  /* oxlint-disable react-hooks/exhaustive-deps -- effect is intentionally keyed on patient/permission changes; api, base and load helpers are re-created each render and adding them would refetch in a loop */
   useEffect(() => {
     if (read) reload();
   }, [patient, read, write, filter]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
   async function reload(append = false) {
     const epoch = ++listEpoch.current;
     setLoading(true);
@@ -547,7 +555,7 @@ export default function TaskBoard({
                     <h3>Handover notes</h3>
                     {!notes.length && <p>No current handover notes.</p>}
                     <ul>{notes.map(n => <li key={n.id}>
-                      <p>{n.text}</p><small>Author: {n.authorUserId} · revision {n.revision}</small>
+                      <p>{n.text}</p><small>Author: {n.authorName || n.authorUserId} · revision {n.revision}</small>
                       {write && n.authorUserId === userId && <div>
                         <button disabled={saving} onClick={() => setEditingNote({ ...n })}>Edit note</button>
                         <button disabled={saving} onClick={() => setDeletingNote(n)}>Delete note</button>
@@ -575,7 +583,7 @@ export default function TaskBoard({
                           { expectedRevision: deletingNote.revision }, () => open(selected))}>
                       <p className="confirmation-summary">This removes your note from the task. The task and its other history stay.</p>
                       <h3>Confirm the note</h3><p>Task: {detail.title}</p>
-                      <p>Author: {deletingNote.authorUserId}</p><blockquote>{deletingNote.text}</blockquote>
+                      <p>Author: {deletingNote.authorName || deletingNote.authorUserId}</p><blockquote>{deletingNote.text}</blockquote>
                       <p>No change is made until you confirm. The deletion is recorded in the task history.</p>
                     </ConfirmAction>}
                   </section>
@@ -593,14 +601,16 @@ export default function TaskBoard({
                         {h.snapshot && !h.noteId && (
                           <p>
                             Snapshot: {h.snapshot.title} · {h.snapshot.status} ·
-                            assignee {h.snapshot.assigneeUserId}
+                            assignee{" "}
+                            {h.snapshot.assigneeName ||
+                              h.snapshot.assigneeUserId}
                           </p>
                         )}
                         <small>
                           {new Date(
                             h.occurredAt || h.createdAt,
                           ).toLocaleString()}{" "}
-                          · actor {h.actorUserId}
+                          · by {h.actorName || h.actorUserId}
                         </small>
                       </li>
                     ))}

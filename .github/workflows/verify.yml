@@ -44,6 +44,8 @@ jobs:
         run: npm ci --prefix verification/step18
       - name: Check indexed source for private files and credentials
         run: npm run check:publication
+      - name: Lint client source
+        run: npm run lint
       - name: Build and verify API database workers and UI
         run: npm run verify
       - name: Retain diagnostics even on failure

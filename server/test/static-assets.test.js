@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {gzipSync} from 'node:zlib';
+import {createHttpApp} from '../http-app.js';
+import {runtimeConfig} from '../runtime-config.js';
+test('Public assets negotiate gzip, preserve content and identity/range fallback; API stays uncompressed',async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'medimate-assets-'));
+ fs.mkdirSync(path.join(dir,'assets'));fs.writeFileSync(path.join(dir,'index.html'),'<main>synthetic</main>');
+ const body='console.log("synthetic asset");'.repeat(100);
+ fs.writeFileSync(path.join(dir,'assets','fixture.js'),body);
+ fs.writeFileSync(path.join(dir,'assets','fixture.js.gz'),gzipSync(body));
+ const config={...runtimeConfig({NODE_ENV:'test'}),serveClient:true,clientDir:dir};
+ const server=createHttpApp({db:{},config,readiness:async()=>true}).finish().listen(0,'127.0.0.1');
+ await new Promise(r=>server.once('listening',r));
+ t.after(async()=>{await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true});});
+ const base='http://127.0.0.1:'+server.address().port;
+ const gz=await fetch(base+'/assets/fixture.js?v=1',{headers:{'Accept-Encoding':'gzip'}});
+ assert.equal(gz.status,200);assert.equal(gz.headers.get('content-encoding'),'gzip');assert.match(gz.headers.get('content-type'),/javascript/);assert.match(gz.headers.get('vary'),/Accept-Encoding/i);assert.equal(await gz.text(),body);assert.ok(Number(gz.headers.get('content-length'))<body.length);
+ const plain=await fetch(base+'/assets/fixture.js',{headers:{'Accept-Encoding':'gzip;q=0, identity'}});assert.equal(plain.headers.get('content-encoding'),null);assert.equal(await plain.text(),body);
+ const range=await fetch(base+'/assets/fixture.js',{headers:{Range:'bytes=0-6','Accept-Encoding':'gzip'}});assert.equal(range.status,206);assert.equal(range.headers.get('content-encoding'),null);assert.equal(await range.text(),body.slice(0,7));
+ const api=await fetch(base+'/api/health',{headers:{'Accept-Encoding':'gzip'}});assert.equal(api.headers.get('content-encoding'),null);assert.deepEqual(await api.json(),{database:'connected'});
+});

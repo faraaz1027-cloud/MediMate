@@ -101,6 +101,7 @@ export default function App() {
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
+    // oxlint-disable-next-line react/set-state-in-effect -- intentional reset/loading flag when the patient or filters change
     setReady(false); setError(""); setConnectionFailed(false);
     (async () => {
       try {
@@ -168,18 +169,18 @@ export default function App() {
   return (
     <div className="care-workspace" data-workspace={activeTab}>
       <a className="skip-link" href="#main-content">Skip to main content</a>
-      <header>
+      <header data-session-pending={!ready || undefined}>
         <div className="brand-icon"><img src="/design/capsule.svg" alt="" /></div>
         <div className="brand">MediMate</div>
         <span className="workspace-caption">Care workspace</span>
-        {user && <label className="sidebar-patient">Patient
-          <select value={patient} disabled={busy} onChange={e => setPatient(e.target.value)}>
+        {(user || !ready) && <label className="sidebar-patient" style={{visibility: user ? "visible" : "hidden"}} aria-hidden={!user || undefined}>Patient
+          <select value={patient} disabled={!user || busy} onChange={e => setPatient(e.target.value)}>
             <option value="">Choose patient</option>
-            {user.patients?.map(p => <option key={p.id} value={p.id}>{p.displayName}</option>)}
+            {user?.patients?.map(p => <option key={p.id} value={p.id}>{p.displayName}</option>)}
           </select>
         </label>}
-        {user && <nav className="workspace-navigation" aria-label="Work areas">
-          {visibleTabs.slice().sort((a,b) => ["prescriptions","schedules","cabinet-items","information","tasks","doses","inventory","ingredient-reviews","education","followups","reports","sos"].indexOf(a[0]) - ["prescriptions","schedules","cabinet-items","information","tasks","doses","inventory","ingredient-reviews","education","followups","reports","sos"].indexOf(b[0])).map(([id,label]) => <button key={id} disabled={busy} aria-label={label} className={activeTab === id ? "selected" : ""} aria-current={activeTab === id ? "page" : undefined} onClick={() => { setTab(id); setShowAccount(false); setShowEmergencyInbox(false); }}>
+        {(user || !ready) && <nav className="workspace-navigation" aria-label="Work areas" style={{visibility: user ? "visible" : "hidden"}} aria-hidden={!user || undefined}>
+          {(user ? visibleTabs : tabs).slice().sort((a,b) => ["prescriptions","schedules","cabinet-items","information","tasks","doses","inventory","ingredient-reviews","education","followups","reports","sos"].indexOf(a[0]) - ["prescriptions","schedules","cabinet-items","information","tasks","doses","inventory","ingredient-reviews","education","followups","reports","sos"].indexOf(b[0])).map(([id,label]) => <button key={id} disabled={!user || busy} className={activeTab === id ? "selected" : ""} aria-current={activeTab === id ? "page" : undefined} onClick={() => { setTab(id); setShowAccount(false); setShowEmergencyInbox(false); }}>
             {({"cabinet-items":"Cabinet",schedules:"Schedule",information:"Information",tasks:"Care tasks",doses:"Today"})[id] || label}
           </button>)}
         </nav>}

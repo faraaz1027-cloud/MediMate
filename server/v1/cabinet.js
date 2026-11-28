@@ -158,10 +158,16 @@ export function installCabinet(
     scope("cabinet.read"),
     async (req, res) => {
       query(req, []);
-      const candidate = await upstream(() =>
-        rxnorm.resolve(externalId(req.params.externalId)),
-      );
-      res.json({ data: candidate, meta: { requestId: req.requestId } });
+      const productId = externalId(req.params.externalId);
+      const candidate = await upstream(() => rxnorm.resolve(productId));
+      // Missing details never block selection and are never guessed from the name.
+      let details = null;
+      try {
+        details = await rxnorm.details(productId);
+      } catch (e) {
+        if (!(e instanceof RxNormError)) throw e;
+      }
+      res.json({ data: { ...candidate, details }, meta: { requestId: req.requestId } });
     },
   );
   patient.get("/cabinet-items", scope("cabinet.read"), async (req, res) => {

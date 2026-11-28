@@ -49,19 +49,24 @@ export default function DoseBoard({
     lock = useRef(false),
     operation = useRef(null);
   useEffect(() => {
-    alive.current = true;
+    const aliveRef = alive,
+      list = listEpoch,
+      detail = detailEpoch;
+    aliveRef.current = true;
     return () => {
-      alive.current = false;
-      listEpoch.current++;
-      detailEpoch.current++;
+      aliveRef.current = false;
+      list.current++;
+      detail.current++;
     };
   }, [patient]);
+  /* oxlint-disable react-hooks/exhaustive-deps -- effect is intentionally keyed on patient/permission changes; api, base and load helpers are re-created each render and adding them would refetch in a loop */
   useEffect(() => {
     if (read) {
       reload();
       loadSettings();
     }
   }, [patient, read]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
   async function reload(
     append = false,
     selectedDate = date,

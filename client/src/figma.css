@@ -85,3 +85,11 @@ footer { font-size:11px; margin-top:28px; }
   .auth { margin:20px auto; }
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
+
+.change { border-left:4px solid; padding:8px 12px; margin-bottom:8px; border-radius:8px; background:var(--field); list-style:none; }
+.change-added { border-color:#1a8f4c; }
+.change-removed { border-color:#c0392b; }
+.change-edited { border-color:#c98a04; }
+.medicine-details { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; margin:10px 0; }
+.medicine-details dt { font-weight:600; }
+.medicine-details dd { margin:0; }
