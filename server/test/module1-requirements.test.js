@@ -63,7 +63,43 @@ test("A1 OCR handles common printed layouts without wrong values", () => {
     ["Metformin", "500 mg", "", "twice daily", "twice daily"],
   ]);
   assert.equal(read("Vitamin D3 40000 IU once weekly")[0][0], "Vitamin D3");
-  assert.deepEqual(read("Tab. Losartan 50\n0+0+1 continue"), []);
+  // No unit: the strength stays blank for the user.
+  assert.deepEqual(read("Tab. Losartan 50\n0+0+1 continue"), [
+    ["Losartan 50", "", "", "0+0+1", "0+0+1 continue"],
+  ]);
+});
+
+test("A1 OCR reads brand and generic layouts from a photographed page", () => {
+  // Made-up medicines; punctuation faults copied from real English-only OCR.
+  const lines = parsePrescriptionText(
+    [
+      "Medications Prescribed",
+      "1. Tab. ALPHADIP (Alphadipine)- Smg --- > +o + >- WH 7d - |",
+      "2. Tab. BETAGEN 5 mg (Betagliptin) --- > + 0 + 0 - ARIE ATE |",
+      "3. Ins. GAMMATARD 30 (U-100, S-100) (Regular 30% + NPH70%) --- (Sbr+0+55) 11 |",
+      "4. Tab, DELTAALFA 600 mg (Delta Analogues and Amino acids) --- +3 +3 - SFR |",
+      ". 5. Tab. EPSICOR 20 mg (Epsivastatin) --- © +0 +3 - SRE |",
+      "6. Tab, ZETIUM Zetazolam) - 0.5mg --- © +o +> - SGA | Cp 0 nse",
+      "7. Tab. ETAZIN (Vitamin B Complex + Zinc) --- 0+ 0+ - SIZE |",
+      "Investigations Advised",
+      "Dose: usually 9-12 tablets/day",
+      "CKD Stage G4 (eGFR 22 mL/min/1.73 m3)",
+    ].join("\n"),
+  );
+  assert.deepEqual(
+    lines.map((x) => [x.medicineText, x.strengthText, x.instructionsText]),
+    [
+      ["ALPHADIP (Alphadipine)", "", ""],
+      ["BETAGEN (Betagliptin)", "5 mg", ""],
+      ["GAMMATARD 30", "", ""],
+      ["DELTAALFA (Delta Analogues and Amino acids)", "600 mg", ""],
+      ["EPSICOR (Epsivastatin)", "20 mg", ""],
+      ["ZETIUM Zetazolam", "0.5mg", ""],
+      ["ETAZIN (Vitamin B Complex + Zinc)", "", ""],
+    ],
+  );
+  assert.ok(lines.every((x) => x.clarificationRequired && !x.doseQuantity));
+  assert.deepEqual(parsePrescriptionText("Inj. As needed\nTab. after meals"), []);
 });
 
 test("A1 replacement keeps numbers for the same medicine and never reuses removed ones", () => {
