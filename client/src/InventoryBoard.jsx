@@ -201,6 +201,17 @@ export default function InventoryBoard({ api, patient, permissions, onBusy }) {
                   ? "Saved stock covers the remaining scheduled doses."
                   : "Coverage estimate unavailable."}
             </p>
+            {stock.coverageCalculation && (
+              <p className="coverage-calculation">
+                Calculation: {stock.coverageCalculation.balance}{" "}
+                {stock.coverageCalculation.unit} in stock ·{" "}
+                {stock.coverageCalculation.scheduledDoses} upcoming scheduled
+                doses need {stock.coverageCalculation.scheduledQuantity}{" "}
+                {stock.coverageCalculation.unit} · stock covers{" "}
+                {stock.coverageCalculation.coveredDoses} of{" "}
+                {stock.coverageCalculation.scheduledDoses} doses.
+              </p>
+            )}
             {stock.coverageStatus !== "unavailable" && (
               <p>Estimate uses future pending doses on active schedules.</p>
             )}

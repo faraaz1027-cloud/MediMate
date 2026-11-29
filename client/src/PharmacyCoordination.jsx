@@ -168,8 +168,9 @@ export default function PharmacyCoordination({
         for urgent help.
       </p>
       <p>
-        Search sends the rounded area center and radius to Overpass. You can use
-        a public landmark as the center.
+        Search sends the rounded area center and radius to the public Overpass
+        service (overpass-api.de, or the maps.mail.ru copy when it is busy).
+        You can use a public landmark as the center.
       </p>
       <button type="button" disabled={busy || locating} onClick={locate}>
         Use device location

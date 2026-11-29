@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import express from "express";
 import mongoose from "mongoose";
 import { createV1 } from "../v1/app.js";
-import { createOverpass, overpassUrl } from "../v1/overpass.js";
+import { createOverpass, overpassUrl, overpassUrls } from "../v1/overpass.js";
 import { db } from "../v1/store.js";
 import {
   expectStatus as ok,
@@ -115,7 +115,21 @@ test("Overpass timeout aborts and rate rejection applies a cooldown", async () =
   });
   await assert.rejects(limited.search(23, 90, 1000));
   await assert.rejects(limited.search(24, 90, 1000));
-  assert.equal(calls, 1);
+  // Every instance was asked once; the cooldown then stops further requests.
+  assert.equal(calls, overpassUrls.length);
+  // A busy or slow main instance falls back to the next one, and the source says which.
+  const used = [];
+  const fallback = createOverpass({
+    spacingMs: 0,
+    fetchImpl: async (url) => {
+      used.push(url);
+      return url === overpassUrl ? new Response("", { status: 504 }) : mappedResponse();
+    },
+  });
+  const found = await fallback.search(23.74656, 90.37604, 1000);
+  assert.deepEqual(used, overpassUrls.slice(0, 2));
+  assert.equal(found.sourceUrl, overpassUrls[1]);
+  assert.equal(found.listings[0].externalPlaceKey, "node/91");
 });
 
 test(

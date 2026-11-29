@@ -93,3 +93,13 @@ footer { font-size:11px; margin-top:28px; }
 .medicine-details { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; margin:10px 0; }
 .medicine-details dt { font-weight:600; }
 .medicine-details dd { margin:0; }
+.count-chart { margin:8px 0 14px; max-width:420px; }
+.count-chart svg { width:100%; height:auto; display:block; }
+.count-chart .bar-label { fill:var(--ink); font-size:12px; }
+.count-chart .bar-value { fill:var(--ink); font-size:12px; font-weight:600; }
+.count-chart .bar-taken rect { fill:#1a8f4c; }
+.count-chart .bar-skipped rect { fill:#c0392b; }
+.count-chart .bar-pending rect { fill:#5b6b82; }
+.count-chart .bar-overdueUnconfirmed rect { fill:#c98a04; }
+.count-chart figcaption { color:var(--muted); font-size:12px; }
+.coverage-calculation { font-weight:500; }

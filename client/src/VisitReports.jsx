@@ -1,4 +1,15 @@
 import {useEffect,useRef,useState} from "react";
+// Bar chart of the same stored counts, each bar labelled with its number.
+const chartRows=[["taken","Taken"],["skipped","Skipped"],["pending","Pending"],["overdueUnconfirmed","Overdue-unconfirmed"]];
+function CountChart({s}){
+  const most=Math.max(1,...chartRows.map(([k])=>Number(s[k])||0));
+  return <figure className="count-chart"><svg viewBox="0 0 320 132" role="img" aria-label={"Dose counts: "+chartRows.map(([k,l])=>l+" "+(Number(s[k])||0)).join(", ")}>
+    {chartRows.map(([k,l],i)=>{const v=Number(s[k])||0,y=6+i*31;return <g key={k} className={"bar-"+k}>
+      <text x="0" y={y+15} className="bar-label">{l}</text>
+      <rect x="132" y={y} width={Math.max(v?3:0,v/most*150)} height="20" rx="4"/>
+      <text x={138+v/most*150} y={y+15} className="bar-value">{v}</text></g>;})}
+  </svg><figcaption>Recorded events in the chosen dates. Cancelled events are excluded.</figcaption></figure>;
+}
 const totals=s=><dl><dt>Taken</dt><dd>{s.taken}</dd><dt>Skipped</dt><dd>{s.skipped}</dd><dt>Pending</dt><dd>{s.pending}</dd><dt>Overdue-unconfirmed</dt><dd>{s.overdueUnconfirmed}</dd><dt>Cancelled (excluded)</dt><dd>{s.cancelled}</dd></dl>;
 export default function VisitReports({api,patient,permissions,onBusy}) {
   const base="/patients/"+patient,read=permissions.includes("report.read"),write=permissions.includes("report.write");
@@ -25,7 +36,7 @@ export default function VisitReports({api,patient,permissions,onBusy}) {
       <label>Report display timezone<input required value={zone} disabled={busy} onChange={e=>{setZone(e.target.value);changed();}}/></label>
       <button disabled={busy}>Load analytics</button>
     </form>
-    {summary&&<section aria-label="Live analytics"><h3>Recorded occurrence counts</h3>{totals(summary)}<p>Cutoff: {summary.dataCutoffUTC} · Metric: {summary.metricDefinitionVersion}</p><p>Overdue threshold: {summary.delayMinutes} minutes. {summary.delaySource}. A later snooze defers this threshold.</p><p>Pending and overdue-unconfirmed are separate. Zero means no recorded events in this dataset, and does not prove adherence. Missing source records produce an error.</p></section>}
+    {summary&&<section aria-label="Live analytics"><h3>Recorded occurrence counts</h3><CountChart s={summary}/>{totals(summary)}<p>Cutoff: {summary.dataCutoffUTC} · Metric: {summary.metricDefinitionVersion}</p><p>Overdue threshold: {summary.delayMinutes} minutes. {summary.delaySource}. A later snooze defers this threshold.</p><p>Pending and overdue-unconfirmed are separate. Zero means no recorded events in this dataset, and does not prove adherence. Missing source records produce an error.</p></section>}
     <button disabled={busy||!summary} onClick={()=>run(async()=>{const saved=await save(base+"/report-exports","POST",{fromUTC:from,toUTC:to,displayTimezone:zone});const meta=await api(base+"/report-exports/"+saved.id);receipt.current=null;setReport(meta.data);setSummary(meta.data.snapshot);setExports(v=>[{id:meta.data.id,generatedAt:meta.data.generatedAt,expired:false},...v.filter(x=>x.id!==meta.data.id)]);})}>Generate private PDF</button>
     <h3>Saved PDF exports</h3>{exports.map(x=><p key={x.id}><button disabled={busy||x.expired} onClick={()=>run(async()=>setReport((await api(base+"/report-exports/"+x.id)).data))}>{x.expired?"Expired export":"Open saved export"} · {x.generatedAt}</button></p>)}{next&&<button disabled={busy} onClick={()=>run(async()=>{const r=await api(base+"/report-exports?before="+next);setExports(v=>[...v,...r.data.exports]);setNext(r.data.next);})}>Load older exports</button>}
     <h3>Visit and health notes</h3>

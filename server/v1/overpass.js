@@ -1,4 +1,9 @@
 export const overpassUrl = "https://overpass-api.de/api/interpreter";
+// Public Overpass instances tried in order when the main one is busy or slow.
+export const overpassUrls = [
+  overpassUrl,
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+];
 
 function coordinate(value, max) {
   return Number.isFinite(value) && Math.abs(value) <= max;
@@ -70,10 +75,11 @@ function listing(row, center, amenity) {
 export function createOverpass({
   fetchImpl = fetch,
   clock = () => Date.now(),
-  timeoutMs = 10000,
+  timeoutMs = 8000,
   spacingMs = 1000,
   dailyLimit = 75,
   amenity = "pharmacy",
+  urls = overpassUrls,
 } = {}) {
   if (!["pharmacy", "hospital"].includes(amenity)) throw Error("Unsupported public listing type.");
   const cache = new Map();
@@ -106,8 +112,9 @@ export function createOverpass({
         throw Error("Overpass temporarily unavailable.");
       requests++;
       lastStart = at;
-      const job = (async () => {
-        const response = await fetchImpl(overpassUrl, {
+      // One instance's answer: parsed elements, or an error so the next is tried.
+      async function query(url) {
+        const response = await fetchImpl(url, {
           method: "POST",
           body: new URLSearchParams({
             data: `[out:json][timeout:7][maxsize:16777216];nwr(around:${key})["amenity"="${amenity}"];out body center 301;`,
@@ -120,10 +127,10 @@ export function createOverpass({
           redirect: "error",
           signal: AbortSignal.timeout(timeoutMs),
         });
-        if ([406, 429].includes(response.status)) retryAt = clock() + 60000;
         if (!response.ok || !response.body) {
           await response.body?.cancel();
-          throw Error("Overpass response unavailable.");
+          const busy = [406, 429].includes(response.status);
+          throw Object.assign(Error("Overpass response unavailable."), { busy });
         }
         const chunks = [];
         let bytes = 0;
@@ -139,6 +146,25 @@ export function createOverpass({
           raw.remark
         )
           throw Error("Overpass returned an incomplete response.");
+        return raw;
+      }
+      const job = (async () => {
+        let raw, sourceUrl, lastError, busy = 0;
+        for (const url of urls) {
+          try {
+            raw = await query(url);
+            sourceUrl = url;
+            break;
+          } catch (error) {
+            lastError = error;
+            if (error.busy) busy++;
+          }
+        }
+        // Back off only when every instance said it is overloaded.
+        if (!raw) {
+          if (busy === urls.length) retryAt = clock() + 60000;
+          throw lastError;
+        }
         const center = {
           latitude: Number(lat),
           longitude: Number(lon),
@@ -156,7 +182,7 @@ export function createOverpass({
         );
         const dataTimestamp = raw.osm3s?.timestamp_osm_base;
         const value = {
-          sourceUrl: overpassUrl,
+          sourceUrl,
           retrievedAt: new Date(clock()).toISOString(),
           dataTimestamp:
             typeof dataTimestamp === "string" &&

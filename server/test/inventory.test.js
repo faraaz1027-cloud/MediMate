@@ -158,6 +158,11 @@ test(
         const stock = await getStock();
         assert.equal(stock.balance, "2.25");
         assert.equal(stock.coverageStatus, "first_uncovered");
+        // The calculation is returned so it can be displayed.
+        const calc = stock.coverageCalculation;
+        assert.ok(calc && calc.coveredDoses < calc.scheduledDoses);
+        assert.equal(calc.balance, stock.balance);
+        assert.equal(calc.unit, stock.unit);
         assert.equal(stock.firstUncoveredAtUTC, doses[5].dueAtUTC);
         assert.equal(
           (await setStock(item, stock.revision, "capsule")).status,

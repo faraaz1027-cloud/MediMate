@@ -29,7 +29,9 @@ export default function EducationalAssistant({api,patient,permissions,onBusy}) {
   </section>{answer&&<section className="card" aria-label="Educational answer"><h2>{answer.outcome==="answered"?"Cited label excerpts":answer.outcome==="error"?"Source unavailable":"Insufficient evidence"}</h2>
     <p>{answer.question}</p><p>Saved medicine: {answer.medicineName}</p>
     {answer.itemChanged&&<p role="alert">Medicine details changed. Review the current label and ask again.</p>}
-    {answer.reason==="unsupported_question"&&<p>This source search supports the listed educational questions only. It cannot answer personal treatment requests or invented topics.</p>}
+    {answer.reason==="unsupported_question"&&<p>No label section matches this question. Ask about warnings, storage, purpose or active ingredients, or choose a listed question.</p>}
+    {answer.reason==="personal_advice"&&<p>This looks like a question about your own dose or treatment. MediMate does not give personal medical advice; ask your doctor or pharmacist.</p>}
+    {answer.outcome==="answered"&&!suggestions.includes(answer.question)&&<p>Your question was matched to the label section named under each excerpt. Check that it answers what you asked.</p>}
     {answer.reason==="multiple_passages_require_review"&&<p>Several different passages match. Their agreement has not been established; review all passages with a qualified professional.</p>}
     {!answer.citations.length&&<p>No applicable cited excerpt is available. Check the saved label and its applicability in Medicine information.</p>}
     {answer.citations.map((c,i)=><div key={i}><blockquote>{c.text}</blockquote><p><a href={c.sourceUrl} target="_blank" rel="noreferrer">{c.provider}: {c.key}, passage {c.index+1}</a> · Retrieved {c.retrievedAt} · Version {c.sourceVersion||"unavailable"}</p></div>)}

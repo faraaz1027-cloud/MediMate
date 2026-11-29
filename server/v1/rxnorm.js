@@ -185,9 +185,21 @@ export function createRxNorm({
           if (c) candidates.set(c.externalId, c);
         }
       }
+      // Most likely matches first: names starting with the search, then
+      // single-ingredient products, then generic before branded names.
+      const term = q.trim().toLowerCase();
+      const rank = (c) => {
+        const name = c.displayName.toLowerCase();
+        return (
+          (name.startsWith(term) ? 0 : 4) +
+          (name.includes(" / ") ? 2 : 0) +
+          (c.termType === "SBD" ? 1 : 0)
+        );
+      };
       return {
         candidates: [...candidates.values()].sort(
           (a, b) =>
+            rank(a) - rank(b) ||
             a.displayName.localeCompare(b.displayName) ||
             a.externalId.localeCompare(b.externalId),
         ),

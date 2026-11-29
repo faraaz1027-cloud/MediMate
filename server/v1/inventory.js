@@ -119,6 +119,7 @@ export function installInventory(
       coverageStatus: "unavailable",
       coverageDays: null,
       firstUncoveredAtUTC: null,
+      coverageCalculation: null,
     };
     if (!account?.opened || item.status !== "active") return unavailable;
     const at = now();
@@ -151,7 +152,16 @@ export function installInventory(
         : null,
     );
     if (quantities.some((q) => q === null || q <= 0n)) return unavailable;
-    let remaining = BigInt(String(account.balanceMicros));
+    const balance = BigInt(String(account.balanceMicros));
+    // The figures behind the estimate, so the screen can show the calculation.
+    const calculation = (coveredDoses) => ({
+      balance: decimalQuantity(balance),
+      scheduledDoses: events.length,
+      scheduledQuantity: decimalQuantity(quantities.reduce((a, b) => a + b, 0n)),
+      coveredDoses,
+      unit: account.stockUnit,
+    });
+    let remaining = balance;
     for (const [index, quantity] of quantities.entries()) {
       remaining -= quantity;
       if (remaining < 0n) {
@@ -160,10 +170,15 @@ export function installInventory(
           coverageStatus: "first_uncovered",
           coverageDays: Math.floor((first - at) / 864000) / 100,
           firstUncoveredAtUTC: first,
+          coverageCalculation: calculation(index),
         };
       }
     }
-    return { ...unavailable, coverageStatus: "covers_remaining_course" };
+    return {
+      ...unavailable,
+      coverageStatus: "covers_remaining_course",
+      coverageCalculation: calculation(events.length),
+    };
   }
 
   const ledgerEntry = (row) => ({

@@ -7,9 +7,23 @@ export function educationalTopic(question) {
     "what is the labelled purpose": "purpose",
     "what active ingredients does the label list": "active_ingredient",
   };
-  return topics[q] || null;
+  if (topics[q]) return topics[q];
+  // A typed question is matched to one label section by keywords. Questions about
+  // the asker's own treatment are refused first and never matched.
+  if (personalAdvice(q)) return null;
+  const keywords = [
+    ["warnings", /\b(warn\w*|caution\w*|danger\w*|risks?|side effects?|overdose|avoid|precautions?|liver|allerg\w*|pregnan\w*|alcohol)\b/],
+    ["storage_and_handling", /\b(stor\w*|keep|kept|temperature|refrigerat\w*|fridge)\b/],
+    ["purpose", /\b(purpose|used for|use for|what is it for|indications?|treats?)\b/],
+    ["active_ingredient", /\b(ingredients?|contains?|made of|what is in)\b/],
+  ];
+  return keywords.find(([, pattern]) => pattern.test(q))?.[0] || null;
+}
+export function personalAdvice(question) {
+  return /\b(should|can|may|could|must) (i|we|he|she|they|you)\b|\bhow (many|much|often)\b|\b(my|me|mine)\b|\b(double|increase|decrease|reduce|stop|skip|prescribe|recommend|dosage|dose)\b/i.test(question);
 }
 export function extractEducation(question, passages) {
+  if (personalAdvice(question.trim().toLowerCase())) return { outcome: "insufficient_evidence", reason: "personal_advice", passages: [] };
   const topic = educationalTopic(question);
   if (!topic) return { outcome: "insufficient_evidence", reason: "unsupported_question", passages: [] };
   const matches = passages.filter(p => p.key === topic && typeof p.text === "string" && p.text.trim());
