@@ -291,12 +291,11 @@ try {
   assert.ok(getByRole(body, "heading", { name: "Hello, Reviewed profile" }));
   assert.equal(body.textContent.includes("DOM prescription"), false);
   await clickReady(getByRole(body, "button", { name: "Care tasks", exact: true }));
-  await u.type(getByLabelText(body, "Task title", { exact: true }), "Invalid assignee test");
-  const assigneeField = getByLabelText(body, "Assign to user ID", { exact: true });
-  await u.type(assigneeField, "f".repeat(24));
-  await clickReady(getByRole(body, "button", { name: "Save task", exact: true }));
-  await waitFor(() => assert.equal(assigneeField.getAttribute("aria-invalid"), "true"), { container: body });
-  assert.equal(dom.window.document.activeElement, assigneeField);
+  // Assignees are chosen by name from people with task access; "Myself" is the default.
+  const assigneeField = getByLabelText(body, "Assign to", { exact: true });
+  assert.equal(assigneeField.tagName, "SELECT");
+  assert.equal(assigneeField.options[0].textContent, "Myself");
+  assert.ok([...assigneeField.options].every((o) => !/^[a-f0-9]{24}$/.test(o.textContent)));
   const currentUser = await mongoose.model("User").findOne({emailNormalized:"dom@example.test"});
   const organizer = await mongoose.model("User").create({emailNormalized:"organizer@example.test",displayName:"Organizer"});
   const shared = await mongoose.model("Patient").create({ownerUserId:organizer._id,displayName:"Shared read-only patient",timezone:"Asia/Dhaka",status:"active"});

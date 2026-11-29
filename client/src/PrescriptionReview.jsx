@@ -943,7 +943,7 @@ export default function PrescriptionReview({
                 return mutation(
                   base + `/${selected}/versions/${draft.id}/confirm`,
                   "POST",
-                  { expectedRevision: draft.revision, reviewed: allReviewed },
+                  { expectedRevision: draft.revision, reviewed: allReviewed, reviewedLineNumbers: reviewedLines },
                 );
               }}
             >

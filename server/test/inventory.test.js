@@ -244,6 +244,8 @@ test(
         assert.ok(results.every((r) => r.stockSyncStatus === "applied"));
         assert.equal(results[0].actionId, results[2].actionId);
         const history = await ledger();
+        // Each stock entry names the person who made it.
+        assert.ok(history.every((e) => typeof e.actorName === "string" && e.actorName && e.actorName !== e.actorUserId));
         const debits = history.filter((r) => r.reason === "dose_deduction");
         assert.equal(debits.length, 2);
         debit = debits.find(

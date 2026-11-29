@@ -272,7 +272,11 @@ export function installInventory(
         "StockTransaction",
         key(req, item),
       );
-      send(req, res, rows.map(ledgerEntry), 200, meta);
+      // Show who made each entry by name; former caregivers keep their name.
+      const ids = [...new Set(rows.map((r) => String(r.actorUserId)).filter((x) => x !== "null"))];
+      const users = ids.length ? await db.list("User", { _id: { $in: ids } }, ids.length) : [];
+      const names = new Map(users.map((u) => [String(u._id), u.displayName]));
+      send(req, res, rows.map((row) => ({ ...ledgerEntry(row), actorName: names.get(String(row.actorUserId)) || "Unknown user" })), 200, meta);
     },
   );
   patient.put(

@@ -131,6 +131,7 @@ model(
     confirmedAt: Date,
     confirmedByUserId: oid,
     reviewCorrections: String,
+    reviewedLineNumbers: [Number],
     source: Schema.Types.Mixed,
   },
   [[{ prescriptionId: 1, versionNumber: 1 }, { unique: true }]],

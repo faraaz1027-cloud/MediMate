@@ -8,6 +8,31 @@ const hash = (x) => createHash("sha256").update(x).digest("hex"),
       .replace(/(\.\d*?)0+$/, "$1")
       .replace(/\.$/, "");
 
+// Doses per day written in the prescription, when the wording is clear enough.
+export function dosesPerDayFromText(text) {
+  const t = String(text || "").toLowerCase();
+  const words = { once: 1, twice: 2, thrice: 3, one: 1, two: 2, three: 3, four: 4 };
+  const times = t.match(/\b(once|twice|thrice|(one|two|three|four|\d) times?)\s+(a |per )?(day|daily)\b/);
+  if (times) return words[times[1]] ?? words[times[2]] ?? Number(times[2]);
+  const every = t.match(/\bevery\s+(\d+)\s*(hours?|hrs?)\b/);
+  if (every && Number(every[1]) > 0 && 24 % Number(every[1]) === 0) return 24 / Number(every[1]);
+  const pattern = t.match(/\b(\d)\s*\+\s*(\d)\s*\+\s*(\d)\b/);
+  if (pattern) return pattern.slice(1).map(Number).filter((n) => n > 0).length;
+  if (/\b(daily|at night|at bedtime|in the morning)\b/.test(t)) return 1;
+  return null;
+}
+// A warning, not a block: the user confirms the schedule against the prescription.
+export function timingWarning(input, frequencyText) {
+  const expected = dosesPerDayFromText(frequencyText);
+  if (!expected) return [];
+  const planned = input.timingMode === "fixed_times"
+    ? input.localTimes.length
+    : 1440 / Number(input.intervalMinutes);
+  if (Math.abs(planned - expected) < 0.01) return [];
+  const shown = Number.isInteger(planned) ? planned : planned.toFixed(1);
+  return [`Check timing: this schedule gives about ${shown} dose(s) a day, but the prescription says "${frequencyText}" (${expected} a day).`];
+}
+
 export function installSchedules(
   patient,
   {
@@ -273,6 +298,7 @@ export function installSchedules(
         occurrenceCount: normalized.events.length,
         occurrences: normalized.events,
         warnings: [
+          ...timingWarning(normalized.input, src.snapshot.frequencyText),
           "Review the full finite course below. Confirmation saves every event (maximum 90 days / 2000 events).",
           "Strength is source text, not quantity per dose. No clinical interpretation or reminder delivery is performed.",
         ],

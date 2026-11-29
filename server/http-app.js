@@ -8,8 +8,28 @@ import { createV1 } from "./v1/app.js";
 export function createHttpApp({ db, config, readiness, services = {} }) {
   const app = express();
   app.disable("x-powered-by");
+  // Browser protections. OCR (Tesseract.js) loads its worker, WebAssembly and
+  // English language data from cdn.jsdelivr.net, so only that host is allowed.
+  const contentSecurityPolicy = [
+    "default-src 'self'",
+    "script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'",
+    "worker-src 'self' blob: https://cdn.jsdelivr.net",
+    "connect-src 'self' https://cdn.jsdelivr.net data: blob:",
+    "img-src 'self' data: blob:",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
   app.use((_req, res, next) => {
-    res.set("X-Content-Type-Options", "nosniff");
+    res.set({
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "no-referrer",
+      "Content-Security-Policy": contentSecurityPolicy,
+    });
     next();
   });
   app.get("/api/health", async (_req, res) => {

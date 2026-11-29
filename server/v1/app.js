@@ -139,7 +139,8 @@ export function createV1({
   now = () => new Date(),
 }) {
   const app = express.Router(),
-    attempts = new Map();
+    attempts = new Map(),
+    failedLogins = new Map();
   app.use((req, res, next) => {
     req.requestId = randomUUID();
     res.set("Cache-Control", "no-store");
@@ -168,14 +169,17 @@ export function createV1({
       next(e);
     }
   });
+  // Requests per network address and route. Sign-in allows more, because only
+  // wrong passwords for one email are limited strictly (see loginFailures).
   function throttle(req, res, next) {
     const key = req.ip + ":" + req.path,
       t = now().getTime(),
-      old = attempts.get(key);
+      old = attempts.get(key),
+      limit = req.path === "/auth/login" ? 30 : 10;
     const entry = old && old.until > t ? old : { count: 0, until: t + 60000 };
     if (attempts.size > 10000) attempts.clear();
     attempts.set(key, entry);
-    if (++entry.count > 10) {
+    if (++entry.count > limit) {
       res.set("Retry-After", "60");
       return next(
         new ApiError(429, "RATE_LIMITED", "Please retry in one minute."),
@@ -267,15 +271,34 @@ export function createV1({
       201,
     );
   });
+  // Five wrong passwords for one email from one network pause that pair for five
+  // minutes. Correct sign-ins and other networks are not affected.
+  const loginKey = (req, email) => req.ip + "|" + email;
+  function loginFailures(key) {
+    const t = now().getTime(), entry = failedLogins.get(key);
+    return entry && entry.until > t ? entry : null;
+  }
   app.post("/auth/login", throttle, csrf, async (req, res) => {
     const b = authInput(req.body),
-      u = await db.one("User", { emailNormalized: b.email });
+      key = loginKey(req, b.email),
+      prior = loginFailures(key);
+    if (prior && prior.count >= 5) {
+      res.set("Retry-After", String(Math.ceil((prior.until - now().getTime()) / 1000)));
+      fail(429, "RATE_LIMITED", "Too many wrong passwords for this email. Wait five minutes and try again.");
+    }
+    const u = await db.one("User", { emailNormalized: b.email });
     const [salt, stored] = (
       u?.passwordHash || "invalid:" + Buffer.alloc(64).toString("hex")
     ).split(":");
     const candidate = await scrypt(b.password, salt, 64);
-    if (!u || !timingSafeEqual(candidate, Buffer.from(stored, "hex")))
+    if (!u || !timingSafeEqual(candidate, Buffer.from(stored, "hex"))) {
+      if (failedLogins.size > 10000) failedLogins.clear();
+      const entry = prior || { count: 0, until: now().getTime() + 5 * 60000 };
+      entry.count++;
+      failedLogins.set(key, entry);
       fail(401, "INVALID_CREDENTIALS", "Invalid email or password.");
+    }
+    failedLogins.delete(key);
     send(req, res, {
       user: {
         id: String(u._id),

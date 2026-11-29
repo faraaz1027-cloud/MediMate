@@ -494,6 +494,22 @@ test(
       },
     );
     await t.test(
+      "wrong passwords pause only that email; other accounts still sign in",
+      async () => {
+        const guesser = client(), other = client();
+        await guesser.call("GET", "/auth/csrf"); await other.call("GET", "/auth/csrf");
+        const login = (c, email, password) => c.call("POST", "/auth/login", { email, password });
+        for (let i = 0; i < 5; i++)
+          assert.equal((await login(guesser, "owner@example.test", "Wrong-password-123!")).status, 401);
+        // The sixth try for that email is paused, even with the right password.
+        const paused = await login(guesser, "owner@example.test", "Synthetic-pass-123!");
+        assert.equal(paused.status, 429);
+        assert.match(paused.body.error.message, /wrong passwords for this email/);
+        // A different account from the same network is not affected.
+        assert.equal((await login(other, "caregiver@example.test", "Synthetic-pass-123!")).status, 200);
+      },
+    );
+    await t.test(
       "transaction rolls back all writes on a dependency failure",
       async () => {
         const count = await mongoose.model("CabinetItem").countDocuments();

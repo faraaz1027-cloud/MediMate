@@ -466,12 +466,21 @@ export function installPrescriptions(
     async (req, res) => {
       const b = object(
         req.body,
-        ["expectedRevision", "reviewed"],
+        ["expectedRevision", "reviewed", "reviewedLineNumbers"],
         ["expectedRevision", "reviewed"],
       );
       revision(b.expectedRevision);
       if (b.reviewed !== true)
         invalid("reviewed", "Explicit human review is required.");
+      // The app sends the line numbers the user ticked one by one; every line must
+      // be listed. Older API clients that send only "reviewed" remain accepted.
+      if (
+        b.reviewedLineNumbers !== undefined &&
+        (!Array.isArray(b.reviewedLineNumbers) ||
+          b.reviewedLineNumbers.length > 30 ||
+          !b.reviewedLineNumbers.every((n) => Number.isInteger(n) && n > 0))
+      )
+        invalid("reviewedLineNumbers", "List the reviewed line numbers.");
       await mutate(
         req,
         res,
@@ -517,6 +526,16 @@ export function installPrescriptions(
                   "Reviewed timing and duration are required on every line.",
                 );
           }
+          if (b.reviewedLineNumbers !== undefined) {
+            const ticked = new Set(b.reviewedLineNumbers);
+            const missing = full.instructions.filter((x) => !ticked.has(x.lineNumber));
+            if (missing.length || ticked.size !== full.instructions.length)
+              invalid(
+                "reviewedLineNumbers",
+                "Review and tick every medicine line before confirmation" +
+                  (missing.length ? ` (not ticked: line ${missing.map((x) => x.lineNumber).join(", ")}).` : "."),
+              );
+          }
           // A confirmer can review the saved instruction without cabinet.read;
           // validate its existing reference without exposing cabinet contents.
           await validateCabinetLinks(req, full.instructions, s, false);
@@ -527,6 +546,9 @@ export function installPrescriptions(
               status: "confirmed",
               confirmedAt: now(),
               confirmedByUserId: req.actorId,
+              ...(b.reviewedLineNumbers
+                ? { reviewedLineNumbers: [...b.reviewedLineNumbers].sort((x, y) => x - y) }
+                : {}),
             },
             s,
           );

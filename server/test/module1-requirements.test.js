@@ -186,3 +186,15 @@ test("B4 typed questions match a label section; personal advice is refused", asy
   assert.equal(extractEducation("What is the antidote for a dragon bite?", passages).reason, "unsupported_question");
   assert.equal(extractEducation("How does the label say to store this medicine?", passages).reason, "passage_missing");
 });
+
+test("A2 schedule preview warns when timing differs from the prescription", async () => {
+  const { dosesPerDayFromText, timingWarning } = await import("../v1/schedules.js");
+  assert.equal(dosesPerDayFromText("twice daily"), 2);
+  assert.equal(dosesPerDayFromText("Three times a day"), 3);
+  assert.equal(dosesPerDayFromText("every 8 hours"), 3);
+  assert.equal(dosesPerDayFromText("1+0+1"), 2);
+  assert.equal(dosesPerDayFromText("as needed"), null);
+  assert.deepEqual(timingWarning({ timingMode: "fixed_times", localTimes: ["08:00", "20:00"] }, "twice daily"), []);
+  assert.match(timingWarning({ timingMode: "interval", intervalMinutes: 1440 }, "twice daily")[0], /1 dose\(s\) a day.*twice daily/);
+  assert.deepEqual(timingWarning({ timingMode: "interval", intervalMinutes: 60 }, "as needed"), []);
+});

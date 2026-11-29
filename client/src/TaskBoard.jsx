@@ -399,27 +399,33 @@ export default function TaskBoard({
                     />
                   </label>
                   <label>
-                    Assign to user ID
-                    <input
+                    Assign to
+                    <select
                       name="assigneeUserId"
-                      pattern="[a-fA-F0-9]{24}"
-                      list="task-assignee-options"
-                      placeholder={userId}
-                      value={assignee}
+                      value={assignee === userId ? "" : assignee}
                       onChange={(e) => setAssignee(e.target.value)}
-                    />
+                    >
+                      <option value="">Myself</option>
+                      {assignees
+                        .filter((a) => a.id !== userId)
+                        .map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.displayName}
+                          </option>
+                        ))}
+                      {assignee &&
+                        assignee !== userId &&
+                        !assignees.some((a) => a.id === assignee) && (
+                          <option value={assignee}>
+                            {detail?.assigneeName || "Current assignee"} (no
+                            longer has task access)
+                          </option>
+                        )}
+                    </select>
                   </label>
-                  <datalist id="task-assignee-options">
-                    {assignees.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.displayName}
-                      </option>
-                    ))}
-                  </datalist>
                   <p className="hint">
-                    Leave blank to assign to yourself. Another assignee needs
-                    active task.read and task.write access. Account and access
-                    manages grants.
+                    The list shows people with task viewing and editing access.
+                    Give a caregiver access in Account and access.
                   </p>
                   {!selected && (
                     <label>

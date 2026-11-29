@@ -394,7 +394,7 @@ export default function InventoryBoard({ api, patient, permissions, onBusy }) {
                     {entry.reason.replaceAll("_", " ")} · {entry.recordedAt}
                   </p>
                   {entry.note && <p>{entry.note}</p>}
-                  <p>Actor: {entry.actorUserId}</p>
+                  <p>By: {entry.actorName || entry.actorUserId}</p>
                   {entry.sourceDoseActionId && (
                     <p>Dose action: {entry.sourceDoseActionId}</p>
                   )}

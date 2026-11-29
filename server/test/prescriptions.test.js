@@ -176,7 +176,12 @@ test(
           409,
         );
         const key = randomUUID(),
-          body = { expectedRevision: v1.revision, reviewed: true };
+          body = { expectedRevision: v1.revision, reviewed: true, reviewedLineNumbers: [line.lineNumber] };
+        // Every line must be ticked when the per-line list is sent.
+        for (const bad of [[], [line.lineNumber + 1], "1"]) {
+          const refused = await owner.call("POST", `${route}/${p.id}/versions/${v1.id}/confirm`, { ...body, reviewedLineNumbers: bad });
+          assert.equal(refused.status, 422, JSON.stringify(bad));
+        }
         const confirmed = await owner.call(
           "POST",
           `${route}/${p.id}/versions/${v1.id}/confirm`,
@@ -197,6 +202,7 @@ test(
         );
         p = confirmed.body.data.prescription;
         v1 = confirmed.body.data.currentVersion;
+        assert.deepEqual(v1.reviewedLineNumbers, [line.lineNumber]);
         assert.equal(v1.status, "confirmed");
         assert.equal(v1.confirmedByUserId, account.user.id);
         assert.ok(v1.confirmedAt);

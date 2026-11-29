@@ -645,7 +645,14 @@ export default function DoseBoard({
                     Pending: {meta.summary.pending} · Cancelled:{" "}
                     {meta.summary.cancelled}
                   </p>
-                  <p>Overdue-unconfirmed: {meta.summary.overdueUnconfirmed}</p>
+                  <p>
+                    Past due, not yet recorded:{" "}
+                    {meta.summary.overdueUnconfirmed}
+                  </p>
+                  <p className="hint">
+                    A caregiver follow-up starts only after the delay set in
+                    Dose follow-up.
+                  </p>
                   <p>
                     Counts cover the whole selected day, including records
                     beyond this page. Unanswered events are never automatically
