@@ -525,6 +525,13 @@ test(
             effectiveFromUTC: "2026-11-05T00:00:00Z",
           },
           key = randomUUID();
+        // Resuming after the course has ended is refused with a plain reason.
+        const ended = await owner.call("POST", `${p}/schedules/${saved.id}/resume`, {
+          expectedRevision: paused.revision,
+          effectiveFromUTC: "2027-12-01T00:00:00Z",
+        });
+        assert.equal(ended.status, 422);
+        assert.match(JSON.stringify(ended.body), /already ended/);
         saved = ok(
           await owner.call(
             "POST",

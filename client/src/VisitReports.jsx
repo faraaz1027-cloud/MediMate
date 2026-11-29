@@ -3,12 +3,13 @@ import {useEffect,useRef,useState} from "react";
 const chartRows=[["taken","Taken"],["skipped","Skipped"],["pending","Pending"],["overdueUnconfirmed","Overdue-unconfirmed"]];
 function CountChart({s}){
   const most=Math.max(1,...chartRows.map(([k])=>Number(s[k])||0));
-  return <figure className="count-chart"><svg viewBox="0 0 320 132" role="img" aria-label={"Dose counts: "+chartRows.map(([k,l])=>l+" "+(Number(s[k])||0)).join(", ")}>
-    {chartRows.map(([k,l],i)=>{const v=Number(s[k])||0,y=6+i*31;return <g key={k} className={"bar-"+k}>
-      <text x="0" y={y+15} className="bar-label">{l}</text>
-      <rect x="132" y={y} width={Math.max(v?3:0,v/most*150)} height="20" rx="4"/>
-      <text x={138+v/most*150} y={y+15} className="bar-value">{v}</text></g>;})}
-  </svg><figcaption>Recorded events in the chosen dates. Cancelled events are excluded.</figcaption></figure>;
+  // Real text and percentage widths, so labels stay readable at any screen size.
+  return <figure className="count-chart"><div role="img" aria-label={"Dose counts: "+chartRows.map(([k,l])=>l+" "+(Number(s[k])||0)).join(", ")}>
+    {chartRows.map(([k,l])=>{const v=Number(s[k])||0;return <div key={k} className={"bar-row bar-"+k} aria-hidden="true">
+      <span className="bar-label">{l}</span>
+      <span className="bar-track"><span className="bar-fill" style={{width:(v?Math.max(2,v/most*100):0)+"%"}}/></span>
+      <span className="bar-value">{v}</span></div>;})}
+  </div><figcaption>Recorded events in the chosen dates. Cancelled events are excluded.</figcaption></figure>;
 }
 const totals=s=><dl><dt>Taken</dt><dd>{s.taken}</dd><dt>Skipped</dt><dd>{s.skipped}</dd><dt>Pending</dt><dd>{s.pending}</dd><dt>Overdue-unconfirmed</dt><dd>{s.overdueUnconfirmed}</dd><dt>Cancelled (excluded)</dt><dd>{s.cancelled}</dd></dl>;
 export default function VisitReports({api,patient,permissions,onBusy}) {

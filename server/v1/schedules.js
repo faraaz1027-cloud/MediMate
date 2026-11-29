@@ -513,6 +513,13 @@ export function installSchedules(
             reviewedAgainstSource: true,
           };
           if (input.timingMode === "interval") delete input.localTimes;
+          // A finished course cannot resume; say so plainly before the generic range check.
+          const resumeAt = Date.parse(b.effectiveFromUTC);
+          if (Number.isFinite(resumeAt) && resumeAt >= previous.endAtUTC.getTime())
+            invalid(
+              "effectiveFromUTC",
+              "This course has already ended. Use Edit future schedule to plan a new course.",
+            );
           const { events } = normalizeSchedule(input, invalid, now());
           if (
             Date.parse(b.effectiveFromUTC) < previous.effectiveFromUTC.getTime()

@@ -93,13 +93,15 @@ footer { font-size:11px; margin-top:28px; }
 .medicine-details { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; margin:10px 0; }
 .medicine-details dt { font-weight:600; }
 .medicine-details dd { margin:0; }
-.count-chart { margin:8px 0 14px; max-width:420px; }
-.count-chart svg { width:100%; height:auto; display:block; }
-.count-chart .bar-label { fill:var(--ink); font-size:12px; }
-.count-chart .bar-value { fill:var(--ink); font-size:12px; font-weight:600; }
-.count-chart .bar-taken rect { fill:#1a8f4c; }
-.count-chart .bar-skipped rect { fill:#c0392b; }
-.count-chart .bar-pending rect { fill:#5b6b82; }
-.count-chart .bar-overdueUnconfirmed rect { fill:#c98a04; }
+.count-chart { margin:8px 0 14px; max-width:460px; }
+.count-chart .bar-row { display:grid; grid-template-columns:minmax(0, 9.5em) 1fr 2.5em; align-items:center; gap:8px; margin:6px 0; }
+.count-chart .bar-label { color:var(--ink); font-size:14px; }
+.count-chart .bar-track { display:block; height:18px; }
+.count-chart .bar-fill { display:block; height:100%; border-radius:4px; }
+.count-chart .bar-value { color:var(--ink); font-size:14px; font-weight:600; }
+.count-chart .bar-taken .bar-fill { background:#1a8f4c; }
+.count-chart .bar-skipped .bar-fill { background:#c0392b; }
+.count-chart .bar-pending .bar-fill { background:#5b6b82; }
+.count-chart .bar-overdueUnconfirmed .bar-fill { background:#c98a04; }
 .count-chart figcaption { color:var(--muted); font-size:12px; }
 .coverage-calculation { font-weight:500; }

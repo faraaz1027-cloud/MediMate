@@ -75,7 +75,7 @@ function listing(row, center, amenity) {
 export function createOverpass({
   fetchImpl = fetch,
   clock = () => Date.now(),
-  timeoutMs = 8000,
+  timeoutMs = 10000,
   spacingMs = 1000,
   dailyLimit = 75,
   amenity = "pharmacy",

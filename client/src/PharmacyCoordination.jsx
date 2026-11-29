@@ -227,7 +227,7 @@ export default function PharmacyCoordination({
           <button>Search pharmacies</button>
         </fieldset>
       </form>
-      {searching && <p role="status">Searching OpenStreetMap listings…</p>}
+      {searching && <p role="status">Searching OpenStreetMap listings… This can take up to 20 seconds when the map service is busy.</p>}
       {searchError && <p role="alert">{searchError}</p>}
       {result && (
         <>

@@ -51,6 +51,7 @@ export default function ScheduleBuilder({ api, patient, permissions, onBusy }) {
     [source, setSource] = useState(null),
     [sourceBusy, setSourceBusy] = useState(false),
     [sourceError, setSourceError] = useState("");
+  const [rxChoice, setRxChoice] = useState("");
   const [form, setForm] = useState(blank),
     [editing, setEditing] = useState(false),
     [preview, setPreview] = useState(null),
@@ -237,8 +238,13 @@ export default function ScheduleBuilder({ api, patient, permissions, onBusy }) {
     });
     sources("prescriptions");
     sources("cabinet-items");
+    // Editing starts from the schedule's own source line, so it need not be chosen again.
+    const snap = edit ? detail.version.sourceSnapshot : null;
+    if (snap?.prescriptionId) choosePrescription(snap.prescriptionId, snap);
+    else setRxChoice("");
   }
-  async function choosePrescription(rxId) {
+  async function choosePrescription(rxId, preselect = null) {
+    setRxChoice(rxId);
     const epoch = sourceEpoch.current;
     sourceLoading(1);
     setSourceError("");
@@ -254,7 +260,23 @@ export default function ScheduleBuilder({ api, patient, permissions, onBusy }) {
         isCurrent: () => alive.current && epoch === sourceEpoch.current,
       });
       if (!alive.current || epoch !== sourceEpoch.current) return;
-      setLines(r.data.currentVersion?.instructions || []);
+      const current = r.data.currentVersion?.instructions || [];
+      setLines(current);
+      // The same line, or the same medicine on a replacement version.
+      const line =
+        preselect &&
+        (current.find((x) => x.id === preselect.instructionId) ||
+          current.find((x) => x.medicineText === preselect.medicineText));
+      if (line && !line.clarificationRequired) {
+        setSource(line);
+        setForm((old) => ({
+          ...old,
+          prescriptionInstructionId: line.id,
+          doseQuantity: line.doseQuantity || "",
+          doseUnit: line.doseUnit || "",
+          reviewedAgainstSource: false,
+        }));
+      }
       if (!r.data.currentVersion)
         setSourceError(
           "This prescription has no confirmed version. Confirm it in Prescriptions first.",
@@ -677,7 +699,7 @@ export default function ScheduleBuilder({ api, patient, permissions, onBusy }) {
               Source prescription
               <select
                 disabled={disabled}
-                defaultValue=""
+                value={rxChoice}
                 onChange={(e) => choosePrescription(e.target.value)}
               >
                 <option value="">Choose prescription</option>
