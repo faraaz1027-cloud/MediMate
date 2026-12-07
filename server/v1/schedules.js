@@ -18,7 +18,16 @@ export function dosesPerDayFromText(text) {
   if (every && Number(every[1]) > 0 && 24 % Number(every[1]) === 0) return 24 / Number(every[1]);
   const pattern = t.match(/\b(\d)\s*\+\s*(\d)\s*\+\s*(\d)\b/);
   if (pattern) return pattern.slice(1).map(Number).filter((n) => n > 0).length;
-  if (/\b(daily|at night|at bedtime|in the morning)\b/.test(t)) return 1;
+  if (/\b(daily|at night|at bedtime|in the morning)\b/.test(t)) {
+    // "08:00 and 20:00 daily" or "morning and night" name each dose of the day.
+    const clock = [...t.matchAll(/\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\b|\b([01]?\d|2[0-3]):([0-5]\d)\b/g)]
+      .map(([, h12, m12, half, h24, m24]) => half
+        ? (Number(h12) % 12 + (half === "p" ? 12 : 0)) * 60 + Number(m12 || 0)
+        : Number(h24) * 60 + Number(m24));
+    if (clock.length) return new Set(clock).size;
+    const parts = t.match(/\b(morning|noon|afternoon|evening|night|bedtime)\b/g);
+    return parts ? new Set(parts.map((p) => (p === "bedtime" ? "night" : p))).size : 1;
+  }
   return null;
 }
 // A warning, not a block: the user confirms the schedule against the prescription.

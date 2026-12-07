@@ -194,6 +194,14 @@ test("A2 schedule preview warns when timing differs from the prescription", asyn
   assert.equal(dosesPerDayFromText("every 8 hours"), 3);
   assert.equal(dosesPerDayFromText("1+0+1"), 2);
   assert.equal(dosesPerDayFromText("as needed"), null);
+  assert.equal(dosesPerDayFromText("08:00 and 20:00 daily"), 2);
+  assert.equal(dosesPerDayFromText("Daily at 8 am, 2 p.m. and 8pm"), 3);
+  assert.equal(dosesPerDayFromText("once daily at 08:00"), 1);
+  assert.equal(dosesPerDayFromText("daily at 8 pm"), 1);
+  assert.equal(dosesPerDayFromText("morning and night daily"), 2);
+  assert.equal(dosesPerDayFromText("daily"), 1);
+  assert.deepEqual(timingWarning({ timingMode: "fixed_times", localTimes: ["08:00", "20:00"] }, "08:00 and 20:00 daily"), []);
+  assert.match(timingWarning({ timingMode: "fixed_times", localTimes: ["08:00"] }, "08:00 and 20:00 daily")[0], /\(2 a day\)/);
   assert.deepEqual(timingWarning({ timingMode: "fixed_times", localTimes: ["08:00", "20:00"] }, "twice daily"), []);
   assert.match(timingWarning({ timingMode: "interval", intervalMinutes: 1440 }, "twice daily")[0], /1 dose\(s\) a day.*twice daily/);
   assert.deepEqual(timingWarning({ timingMode: "interval", intervalMinutes: 60 }, "as needed"), []);
