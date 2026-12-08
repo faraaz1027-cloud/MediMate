@@ -16,6 +16,10 @@ const blank = {
   anchorAtUTC: "",
   reviewedAgainstSource: false,
 };
+// Example timestamps stay in the future; a past start is rejected.
+const exampleUTC = (days) =>
+  new Date(Date.now() + days * 86400000).toISOString().slice(0, 10) +
+  "T00:00:00Z";
 const display = (utc, zone) =>
   new Intl.DateTimeFormat("en-GB", {
     timeZone: zone,
@@ -587,7 +591,7 @@ export default function ScheduleBuilder({ api, patient, permissions, onBusy }) {
                     <input
                       name="effectiveFromUTC"
                       required
-                      placeholder="2026-11-03T00:00:00Z"
+                      placeholder={exampleUTC(1)}
                       value={resumeAt}
                       onChange={(e) => setResumeAt(e.target.value)}
                     />
@@ -870,7 +874,7 @@ export default function ScheduleBuilder({ api, patient, permissions, onBusy }) {
                         required
                         value={form.anchorAtUTC}
                         onChange={(e) => change("anchorAtUTC", e.target.value)}
-                        placeholder="2026-11-03T00:00:00Z"
+                        placeholder={exampleUTC(1)}
                       />
                     </label>
                   </>
@@ -882,7 +886,7 @@ export default function ScheduleBuilder({ api, patient, permissions, onBusy }) {
                     required
                     value={form.effectiveFromUTC}
                     onChange={(e) => change("effectiveFromUTC", e.target.value)}
-                    placeholder="2026-11-03T00:00:00Z"
+                    placeholder={exampleUTC(1)}
                   />
                 </label>
                 <label>
@@ -892,7 +896,7 @@ export default function ScheduleBuilder({ api, patient, permissions, onBusy }) {
                     required
                     value={form.endAtUTC}
                     onChange={(e) => change("endAtUTC", e.target.value)}
-                    placeholder="2026-11-10T00:00:00Z"
+                    placeholder={exampleUTC(8)}
                   />
                 </label>
                 <p>
