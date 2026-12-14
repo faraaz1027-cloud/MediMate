@@ -2,6 +2,7 @@ export const overpassUrl = "https://overpass-api.de/api/interpreter";
 // Public Overpass instances tried in order when the main one is busy or slow.
 export const overpassUrls = [
   overpassUrl,
+  "https://overpass.private.coffee/api/interpreter",
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ];
 
@@ -75,7 +76,8 @@ function listing(row, center, amenity) {
 export function createOverpass({
   fetchImpl = fetch,
   clock = () => Date.now(),
-  timeoutMs = 10000,
+  // A queued public instance can take over 10 s to answer the 7 s query.
+  timeoutMs = 15000,
   spacingMs = 1000,
   dailyLimit = 75,
   amenity = "pharmacy",

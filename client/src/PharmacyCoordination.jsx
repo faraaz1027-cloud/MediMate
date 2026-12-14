@@ -169,7 +169,8 @@ export default function PharmacyCoordination({
       </p>
       <p>
         Search sends the rounded area center and radius to the public Overpass
-        service (overpass-api.de, or the maps.mail.ru copy when it is busy).
+        service (overpass-api.de, or the overpass.private.coffee and maps.mail.ru
+        copies when it is busy).
         You can use a public landmark as the center.
       </p>
       <button type="button" disabled={busy || locating} onClick={locate}>
@@ -227,7 +228,7 @@ export default function PharmacyCoordination({
           <button>Search pharmacies</button>
         </fieldset>
       </form>
-      {searching && <p role="status">Searching OpenStreetMap listings… This can take up to 20 seconds when the map service is busy.</p>}
+      {searching && <p role="status">Searching OpenStreetMap listings… This can take up to 45 seconds when the map service is busy.</p>}
       {searchError && <p role="alert">{searchError}</p>}
       {result && (
         <>

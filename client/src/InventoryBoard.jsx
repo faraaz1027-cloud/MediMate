@@ -199,7 +199,9 @@ export default function InventoryBoard({ api, patient, permissions, onBusy }) {
                 ? `First uncovered dose: ${stock.firstUncoveredAtUTC} · ${stock.coverageDays} days from now.`
                 : stock.coverageStatus === "covers_remaining_course"
                   ? "Saved stock covers the remaining scheduled doses."
-                  : "Coverage estimate unavailable."}
+                  : stock.stockSyncStatus === "needs_review"
+                    ? "Coverage estimate unavailable until the deductions below are reviewed."
+                    : "Coverage estimate unavailable."}
             </p>
             {stock.coverageCalculation && (
               <p className="coverage-calculation">
@@ -327,14 +329,18 @@ export default function InventoryBoard({ api, patient, permissions, onBusy }) {
               <div>
                 <h4>Deductions to review</h4>
                 <p>
-                  Check that the saved count excludes the selected dose before
-                  posting its deduction.
+                  Post a deduction only if the saved count has not already had
+                  that dose taken out of it.
                 </p>
                 <ul className="records">
                   {stock.pendingDeductions.map((dose) => (
                     <li key={dose.id}>
                       <p>
-                        {dose.dueAtUTC} · {issues[dose.stockIssue]}
+                        {dose.dueAtUTC} ·{" "}
+                        {dose.stockIssue === "OPENING_REQUIRED" &&
+                        stock.balance !== null
+                          ? "Taken before the opening count was saved."
+                          : issues[dose.stockIssue]}
                       </p>
                       {editable && (
                         <button
