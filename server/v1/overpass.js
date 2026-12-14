@@ -2,6 +2,7 @@ export const overpassUrl = "https://overpass-api.de/api/interpreter";
 // Public Overpass instances tried in order when the main one is busy or slow.
 export const overpassUrls = [
   overpassUrl,
+  "https://overpass.private.coffee/api/interpreter",
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ];
 
