@@ -22,8 +22,8 @@ export function telegramSettings(text) {
 if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   try {
     const [filename,mode,...extra]=process.argv.slice(2);
-    if(!filename || !['server','worker','check'].includes(mode) || extra.length)
-      throw Error('Usage: node scripts/local-telegram.mjs <private-env-file> server|worker|check');
+    if(!filename || !['server','worker','followup','check'].includes(mode) || extra.length)
+      throw Error('Usage: node scripts/local-telegram.mjs <private-env-file> server|worker|followup|check');
     let raw;
     try {raw=fs.readFileSync(filename,'utf8');} catch {throw Error('Private Telegram environment file is missing or unreadable.');}
     const settings=telegramSettings(raw);
@@ -32,7 +32,8 @@ if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.
     } else {
       process.env.TELEGRAM_BOT_TOKEN=settings.token;
       process.env.TELEGRAM_BOT_USERNAME=settings.username;
-      await import(new URL(mode==='worker'?'../server/worker.js':'../server/index.js',import.meta.url));
+      const entry={server:'../server/index.js',worker:'../server/worker.js',followup:'../server/followup-worker.js'}[mode];
+      await import(new URL(entry,import.meta.url));
     }
   } catch(error) {
     // Never echo file contents, a token, upstream URLs containing tokens, or a stack.

@@ -54,7 +54,13 @@ terminals, with MongoDB installed or `MONGOMS_SYSTEM_BINARY` pointing to `mongod
 ./scripts/local.ps1 -Mode Server -Port 1499
 # Terminal 3:
 npm run seed:demo -- http://127.0.0.1:1499
+# Terminal 4 (C3), keep open so overdue doses get caregiver follow-ups:
+./scripts/local.ps1 -Mode FollowupWorker -Port 1499
 ```
+
+Without the follow-up worker, no C3 follow-up is ever created. Add `-EnableTelegram`
+to send caregiver notices through the private Telegram file; without it, follow-ups
+and tasks are still saved and their notices are recorded as disabled.
 
 Open http://127.0.0.1:1499. The labelled fixture accounts are
 `handover-owner@example.test` and `handover-caregiver@example.test`, with the

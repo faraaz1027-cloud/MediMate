@@ -555,7 +555,7 @@ In another initialized terminal, only if the existing single poller is not alrea
 ./scripts/local.ps1 -Mode TaskWorker -Port 1212 -EnableTelegram
 ```
 
-The default private file is `server/.env.telegram.local`. C2/C3/C5 workers are separate entrypoints and must be configured with the same exact database/environment as their API; the local PowerShell helper's TaskWorker mode is only C1. Follow the feature-specific operating guide rather than assuming it starts all workers or enables every consent.
+The default private file is `server/.env.telegram.local`. C2/C3/C5 workers are separate entrypoints and must be configured with the same exact database/environment as their API; the local PowerShell helper's TaskWorker mode is only C1. For C3, run `./scripts/local.ps1 -Mode FollowupWorker -Port 1212 -EnableTelegram` (or without `-EnableTelegram` to save follow-ups with disabled notices) and keep it open. Follow the feature-specific operating guide rather than assuming it starts all workers or enables every consent.
 
 ### 16.4 Verification commands
 

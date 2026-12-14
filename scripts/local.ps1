@@ -1,5 +1,5 @@
 param(
-  [ValidateSet('Mongo','Initialize','Server','TaskWorker','CheckTelegram')][string]$Mode='Server',
+  [ValidateSet('Mongo','Initialize','Server','TaskWorker','FollowupWorker','CheckTelegram')][string]$Mode='Server',
   [ValidateRange(1024,65535)][int]$Port=1499,
   [ValidateRange(1024,65535)][int]$MongoPort=27028,
   [switch]$EnableTelegram,
@@ -33,11 +33,13 @@ $env:SERVE_CLIENT='true'
 $env:ALLOWED_ORIGINS="http://127.0.0.1:$Port"
 $env:MONGODB_URI="mongodb://127.0.0.1:${MongoPort}/assignment03_device_${Port}?replicaSet=assignment03"
 if ($EnableTelegram) {
-  $telegramTarget=if($Mode -eq 'TaskWorker'){'worker'}else{'server'}
+  $telegramTarget=if($Mode -eq 'TaskWorker'){'worker'}elseif($Mode -eq 'FollowupWorker'){'followup'}else{'server'}
   & $node scripts/local-telegram.mjs $TelegramEnvFile $telegramTarget
 } else {
   $env:TELEGRAM_BOT_TOKEN=''
   $env:TELEGRAM_BOT_USERNAME=''
-  & $node server/index.js
+  # C3 follow-ups are still saved without Telegram; their notices are recorded as disabled.
+  $entry=if($Mode -eq 'FollowupWorker'){'server/followup-worker.js'}else{'server/index.js'}
+  & $node $entry
 }
 exit $LASTEXITCODE
