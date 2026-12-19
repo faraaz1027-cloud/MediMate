@@ -1,31 +1,33 @@
+// Starts MediMate: reads the settings, connects to the database, opens the
+// website and the API on one address, and starts the background jobs.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import express from "express";
 import mongoose from "mongoose";
-import { db } from "./v1/store.js";
+import { db } from "./core/database.js";
+import { createTelegram } from "./core/telegram.js";
 import { createHttpApp } from "./http-app.js";
-import { runtimeConfig, requireTransactions } from "./runtime-config.js";
+import { requireTransactions, runtimeConfig } from "./runtime-config.js";
+import { installStep10Notes } from "./step10-notes.js";
+import { startBackgroundJobs } from "./workers/background-jobs.js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const STOP_WITHIN_MS = 10000;
+const folder = path.dirname(fileURLToPath(import.meta.url));
 
-// Load .env using native Node process.loadEnvFile if MONGODB_URI is not set
+// --- Settings ----------------------------------------------------------------
+
+// Uses the first .env file that exists, unless the settings are already given.
 if (!process.env.MONGODB_URI) {
-  const envCandidates = [
-    path.join(__dirname, ".env"),
-    path.join(__dirname, "..", ".env"),
-    path.join(process.cwd(), ".env"),
-    path.join(process.cwd(), "server", ".env"),
-  ];
-  for (const p of envCandidates) {
-    if (fs.existsSync(p)) {
-      try {
-        process.loadEnvFile(p);
-        break;
-      } catch {}
-    }
-  }
+  const settingsFile = [
+    path.join(folder, ".env"),
+    path.join(folder, "..", ".env"),
+  ].find((file) => fs.existsSync(file));
+  if (settingsFile) process.loadEnvFile(settingsFile);
 }
+
+// The AI key for B4 Ask has its own private file, which Git ignores.
+const groqFile = path.join(folder, ".env.groq.local");
+if (fs.existsSync(groqFile)) process.loadEnvFile(groqFile);
 
 let config;
 try {
@@ -34,83 +36,26 @@ try {
   console.error("[Configuration] " + error.message);
   process.exit(1);
 }
+
+// --- Website and API ---------------------------------------------------------
+
+async function isDatabaseReady() {
+  if (mongoose.connection.readyState !== 1) return false;
+  await mongoose.connection.db.command({ ping: 1 }, { timeoutMS: 1500 });
+  return true;
+}
+
+const telegram = createTelegram();
 const { app, finish } = createHttpApp({
   db,
   config,
-  readiness: async () => {
-    if (mongoose.connection.readyState !== 1) return false;
-    await mongoose.connection.db.command({ ping: 1 }, { timeoutMS: 1500 });
-    return true;
-  },
+  readiness: isDatabaseReady,
+  services: { telegram },
 });
-app.use(express.json({ limit: "2kb" }));
+if (!config.production) installStep10Notes(app);
 
-// Share the 'notes' collection for both DemoRecord and Note queries
-const recordSchema = new mongoose.Schema(
-  {
-    title: {
-      type: String,
-      required: true,
-      trim: true,
-      maxlength: 120,
-    },
-  },
-  { timestamps: true, collection: "notes" },
-);
+// --- Start -------------------------------------------------------------------
 
-const Record =
-  mongoose.models.DemoRecord || mongoose.model("DemoRecord", recordSchema);
-
-// ─── Shared Handlers for /api/notes and /api/demo-records ─────────────────────
-const getRecords = async (_req, res, next) => {
-  try {
-    const records = await Record.find()
-      .sort({ createdAt: -1, _id: -1 })
-      .limit(100)
-      .lean();
-    res.json(records);
-  } catch (error) {
-    next(error);
-  }
-};
-
-const postRecord = async (req, res, next) => {
-  const raw = req.body?.title;
-  if (typeof raw !== "string" || !raw.trim()) {
-    return res
-      .status(400)
-      .json({ error: "title is required and must be non-empty." });
-  }
-  const trimmed = raw.trim();
-  if (trimmed.length > 120) {
-    return res
-      .status(400)
-      .json({ error: "title must not exceed 120 characters." });
-  }
-
-  try {
-    const created = await Record.create({ title: trimmed });
-    res.status(201).json({
-      _id: created._id,
-      id: created._id,
-      title: created.title,
-      createdAt: created.createdAt,
-      updatedAt: created.updatedAt,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// Mount both routes to keep both local app and remote specification working
-if (process.env.NODE_ENV !== "production") {
-  app.get("/api/notes", getRecords);
-  app.get("/api/demo-records", getRecords);
-  app.post("/api/notes", postRecord);
-  app.post("/api/demo-records", postRecord);
-}
-
-// ─── Database connection & Server initialization ──────────────────────────────
 try {
   finish();
   await mongoose.connect(config.mongoUri, {
@@ -120,37 +65,50 @@ try {
   if (config.production) await requireTransactions(mongoose.connection);
   await db.init();
   console.log("[MongoDB] Connected; API indexes ready.");
+
   const server = app.listen(config.port, config.host);
   await new Promise((resolve, reject) => {
     server.once("listening", resolve);
     server.once("error", reject);
   });
+  const website = config.serveClient ? "served" : "disabled";
   console.log(
-    `[Express] Listening on ${config.host}:${config.port}; Vite client ${config.serveClient ? "served" : "disabled"}.`,
+    `[Express] Listening on ${config.host}:${config.port}; Vite client ${website}.`,
   );
 
-  let stopping = false;
-  const stop = () => {
-    if (stopping) return;
-    stopping = true;
-    const deadline = setTimeout(() => {
-      server.closeAllConnections();
-      process.exit(1);
-    }, 10000);
-    deadline.unref();
-    server.close(async () => {
-      await mongoose.disconnect();
-      clearTimeout(deadline);
-      process.exit(0);
-    });
-    server.closeIdleConnections();
-  };
-  process.on("SIGINT", stop);
-  process.on("SIGTERM", stop);
+  let stopJobs = async () => {};
+  if (process.env.RUN_BACKGROUND_JOBS !== "false") {
+    stopJobs = startBackgroundJobs({ db, telegram });
+    console.log("[Background] Reminders and missed doses are running.");
+  }
+  stopOnRequest(server, stopJobs);
 } catch {
   console.error(
     "[Startup] Unavailable. Check configuration, compiled client, transaction-capable database and port.",
   );
   await mongoose.disconnect();
   process.exit(1);
+}
+
+// Ctrl+C first finishes the work in progress, and then closes the database.
+function stopOnRequest(server, stopJobs) {
+  let isStopping = false;
+  function stop() {
+    if (isStopping) return;
+    isStopping = true;
+    const tooLate = setTimeout(() => {
+      server.closeAllConnections();
+      process.exit(1);
+    }, STOP_WITHIN_MS);
+    tooLate.unref();
+
+    server.close(async () => {
+      await stopJobs();
+      await mongoose.disconnect();
+      process.exit(0);
+    });
+    server.closeIdleConnections();
+  }
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
 }

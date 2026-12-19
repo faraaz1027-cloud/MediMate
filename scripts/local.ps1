@@ -39,7 +39,7 @@ if ($EnableTelegram) {
   $env:TELEGRAM_BOT_TOKEN=''
   $env:TELEGRAM_BOT_USERNAME=''
   # C3 follow-ups are still saved without Telegram; their notices are recorded as disabled.
-  $entry=if($Mode -eq 'FollowupWorker'){'server/followup-worker.js'}else{'server/index.js'}
+  $entry=if($Mode -eq 'FollowupWorker'){'server/workers/missed-doses.js'}else{'server/index.js'}
   & $node $entry
 }
 exit $LASTEXITCODE

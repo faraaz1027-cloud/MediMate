@@ -1,9 +1,9 @@
 import { createRequire } from "node:module";
 import { writeFile } from "node:fs/promises";
-import { createV1 } from "../../server/v1/app.js";
-import { db } from "../../server/v1/store.js";
-import { createRxNorm } from "../../server/v1/rxnorm.js";
-import { createTelegram } from "../../server/v1/telegram.js";
+import { createApi } from "../../server/core/api.js";
+import { db } from "../../server/core/database.js";
+import { createRxNorm } from "../../server/features/cabinet/rxnorm.js";
+import { createTelegram } from "../../server/core/telegram.js";
 import { module1RxNormFixture } from "./fixture.mjs";
 import { runModule1Scenario } from "./scenario.mjs";
 const requireServer = createRequire(
@@ -63,7 +63,7 @@ async function start() {
   const app = express();
   app.use(
     "/api/v1",
-    createV1({
+    createApi({
       db,
       rxnorm,
       telegram: createTelegram({ token: "", username: "" }),

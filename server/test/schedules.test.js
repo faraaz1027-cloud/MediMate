@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import mongoose from "mongoose";
-import { createV1 } from "../v1/app.js";
-import { db } from "../v1/store.js";
-import { generateOccurrences } from "../v1/schedule-time.js";
+import { createApi } from "../core/api.js";
+import { db } from "../core/database.js";
+import { generateOccurrences } from "../features/schedules/dose-times.js";
 
 test(
   "Step 25 real-database schedule integration",
@@ -20,7 +20,7 @@ test(
       base;
     async function start() {
       const app = express();
-      app.use("/api/v1", createV1({ db, now: () => new Date(clock) }));
+      app.use("/api/v1", createApi({ db, now: () => new Date(clock) }));
       server = app.listen(0, "127.0.0.1");
       await new Promise((r) => server.once("listening", r));
       base = `http://127.0.0.1:${server.address().port}/api/v1`;
@@ -448,15 +448,15 @@ test(
         saved = replacement.schedule;
         assert.equal(replacement.version.versionNumber, 2);
         assert.equal(
-          (await db.one("DoseOccurrence", { _id: firstEvents[0].id })).state,
+          (await db.findOne("DoseOccurrence", { _id: firstEvents[0].id })).state,
           "pending",
         );
         assert.equal(
-          (await db.one("DoseOccurrence", { _id: firstEvents[1].id })).state,
+          (await db.findOne("DoseOccurrence", { _id: firstEvents[1].id })).state,
           "cancelled",
         );
         assert.equal(
-          (await db.one("DoseOccurrence", { _id: firstEvents[2].id })).state,
+          (await db.findOne("DoseOccurrence", { _id: firstEvents[2].id })).state,
           "taken",
         );
         assert.equal(
@@ -513,11 +513,11 @@ test(
           0,
         );
         assert.equal(
-          (await db.one("DoseOccurrence", { _id: firstEvents[0].id })).state,
+          (await db.findOne("DoseOccurrence", { _id: firstEvents[0].id })).state,
           "pending",
         );
         assert.equal(
-          (await db.one("DoseOccurrence", { _id: firstEvents[2].id })).state,
+          (await db.findOne("DoseOccurrence", { _id: firstEvents[2].id })).state,
           "taken",
         );
         const body = {
@@ -558,7 +558,7 @@ test(
         assert.equal(pending.length, 2);
         assert.ok(pending.every((x) => x.dueAtUTC >= body.effectiveFromUTC));
         assert.equal(
-          (await db.one("DoseOccurrence", { _id: firstEvents[1].id }))
+          (await db.findOne("DoseOccurrence", { _id: firstEvents[1].id }))
             .cancellationReason,
           "replaced",
         );
@@ -596,7 +596,7 @@ test(
           2,
         );
         assert.equal(
-          (await db.one("Schedule", { _id: saved.id })).revision,
+          (await db.findOne("Schedule", { _id: saved.id })).revision,
           saved.revision,
         );
         assert.equal(
@@ -690,7 +690,7 @@ test(
           pr.occurrences,
         );
         assert.equal(
-          (await db.one("DoseOccurrence", { _id: firstEvents[0].id }))
+          (await db.findOne("DoseOccurrence", { _id: firstEvents[0].id }))
             .timezoneSnapshot,
           "Asia/Dhaka",
         );
@@ -710,7 +710,7 @@ test(
         db.fence = async (name, filter, session) => {
           if (name === "Prescription" && !archived) {
             archived = true;
-            const sourceParent = await db.one("Prescription", {
+            const sourceParent = await db.findOne("Prescription", {
               _id: draft.prescription.id,
             });
             ok(
@@ -743,7 +743,7 @@ test(
           3,
         );
         assert.equal(
-          (await db.one("Schedule", { _id: saved.id })).revision,
+          (await db.findOne("Schedule", { _id: saved.id })).revision,
           saved.revision,
         );
       },

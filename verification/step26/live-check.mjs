@@ -4,9 +4,9 @@ import { createRequire } from "node:module";
 import { randomUUID, createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { createV1 } from "../../server/v1/app.js";
-import { db } from "../../server/v1/store.js";
-import { createOpenFDA, passageKeys } from "../../server/v1/openfda.js";
+import { createApi } from "../../server/core/api.js";
+import { db } from "../../server/core/database.js";
+import { createOpenFDA, passageKeys } from "../../server/features/label-info/openfda.js";
 if (!process.argv.includes("--live"))
   throw Error(
     "Pass --live to explicitly contact public RxNorm/openFDA with numeric product IDs only.",
@@ -53,7 +53,7 @@ try {
     },
   });
   const app = express();
-  app.use("/api/v1", createV1({ db, openfda }));
+  app.use("/api/v1", createApi({ db, openfda }));
   server = app.listen(0, "127.0.0.1");
   await new Promise((r) => server.once("listening", r));
   const base = `http://127.0.0.1:${server.address().port}/api/v1`;

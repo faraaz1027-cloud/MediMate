@@ -1,4 +1,4 @@
-import { createRxNorm } from "../../server/v1/rxnorm.js";
+import { createRxNorm } from "../../server/features/cabinet/rxnorm.js";
 export function module1RxNormFixture() {
   return createRxNorm({
     spacingMs: 0,

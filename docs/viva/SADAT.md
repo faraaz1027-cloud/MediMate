@@ -7,12 +7,15 @@ Student ID 23301499. Own functions A1, A2, A3 and A4. Human rehearsal status:
 
 | ID | Demonstration | Code to open | Stored result and failure |
 | --- | --- | --- | --- |
-| A1 | Enter/import, correct, save draft, confirm review, replace and compare; delete only an unconfirmed draft. | `client/src/PrescriptionReview.jsx`, `server/v1/prescriptions.js` | prescriptions, prescriptionVersions and instructions. Unresolved clarification cannot confirm; confirmed history is immutable. |
-| A2 | Choose confirmed source, preview and confirm; pause at a reviewed effective time. | `client/src/ScheduleBuilder.jsx`, `server/v1/schedules.js`, `server/v1/schedule-time.js` | Schedule/version/preview and doseOccurrences. Earlier history survives a future pause; stale source/preview fails. |
-| A3 | Establish stock, record one intake, replay it, generate refill list and record actual refill separately. | `client/src/InventoryBoard.jsx`, `server/v1/inventory.js`, `server/v1/stockLedger.js` | Ledger reconciles opening minus intake plus refill. Unknown units/baseline need review; replay cannot debit twice. |
-| A4 | Submit area search, review listing, save preference and link a refill collection task. | `client/src/PharmacyCoordination.jsx`, `server/v1/pharmacies.js`, `server/v1/overpass.js` | Saved source/preference/checklist/task links. A map listing proves neither stock nor provider availability; timeout is not an empty success. |
+| A1 | Enter/import, correct, save draft, confirm review, replace and compare; delete only an unconfirmed draft. | `client/src/features/prescriptions/`, `server/features/prescriptions/` | prescriptions, prescriptionVersions and instructions. Unresolved clarification cannot confirm; confirmed history is immutable. |
+| A2 | Choose confirmed source, preview and confirm; pause at a reviewed effective time. | `client/src/features/schedules/`, `server/features/schedules/` | Schedule/version/preview and doseOccurrences. Earlier history survives a future pause; stale source/preview fails. |
+| A3 | Establish stock, record one intake, replay it, generate refill list and record actual refill separately. | `client/src/features/stock/`, `server/features/stock/` | Ledger reconciles opening minus intake plus refill. Unknown units/baseline need review; replay cannot debit twice. |
+| A4 | Submit area search, review listing, save preference and link a refill collection task. | `client/src/features/pharmacies/`, `server/features/pharmacies/` | Saved source/preference/checklist/task links. A map listing proves neither stock nor provider availability; timeout is not an empty success. |
 
-Read `server/v1/store.js`, `server/v1/app.js` and `client/src/request.js` for the
+Guides: [A1](../guide/A1_PRESCRIPTIONS.md), [A2](../guide/A2_SCHEDULES.md),
+[A3](../guide/A3_STOCK.md) and [A4](../guide/A4_PHARMACIES.md).
+
+Read `server/core/database.js`, `server/core/api.js` and `client/src/app/request.js` for the
 shared patient, actor, validation and response path. Explain a visible field all
 the way to a persisted record. Original course requirements remain in Steps 11/16.
 
@@ -44,11 +47,11 @@ Without reading the reference patch first, change only the **prescription title*
 limit from 200 to 80 in the practice copy. This is an exercise, not permission to
 shorten medical instructions or migrate production data.
 
-1. Find the title input in PrescriptionReview; change maxLength and explain how
+1. Change `TITLE_MAX_LENGTH` in `client/src/features/prescriptions/limits.js`; explain how
    server validation still protects requests that bypass the UI.
-2. Find `text(b.title, "title")` in prescription creation; pass an explicit 80 bound.
+2. In `server/features/prescriptions/rules.js`, change `TITLE_MAX_LENGTH` to 80.
    Keep the title optional at the API if omitted; an invalid provided value fails.
-3. Change only the Prescription model's title definition to a String field with
+3. In `server/features/prescriptions/models.js`, change only the title of Prescription to a String field with
    maxlength 80. Do not change Task, instructions or cabinet field definitions.
 4. Update the practice contract notes; discuss existing titles above 80 and why
    validation does not rewrite/truncate them. Explain Mongoose versus MongoDB.

@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import mongoose from "mongoose";
-import { createV1 } from "../v1/app.js";
-import { createOverpass, overpassUrl, overpassUrls } from "../v1/overpass.js";
-import { db } from "../v1/store.js";
+import { createApi } from "../core/api.js";
+import { createOverpass, overpassUrl, overpassUrls } from "../features/pharmacies/overpass.js";
+import { db } from "../core/database.js";
 import {
   expectStatus as ok,
   syntheticPassword,
@@ -157,7 +157,7 @@ test(
     const app = express();
     app.use(
       "/api/v1",
-      createV1({
+      createApi({
         db,
         overpass,
         now: () => new Date(clock),

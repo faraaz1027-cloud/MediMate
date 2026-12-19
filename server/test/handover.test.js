@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import {randomUUID} from 'node:crypto';
 import {createHttpApp} from '../http-app.js';
 import {runtimeConfig} from '../runtime-config.js';
-import {db} from '../v1/store.js';
+import {db} from '../core/database.js';
 import {seedDemo} from '../../scripts/seed-demo.mjs';
 
 test('Step 41 repeatable synthetic seed uses real API and keeps existing history',{timeout:30000},async t=>{

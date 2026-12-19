@@ -1,6 +1,6 @@
 // Public reference identifiers only; no patient data or private credentials.
 import fs from "node:fs";
-import { createRxNorm } from "../../server/v1/rxnorm.js";
+import { createRxNorm } from "../../server/features/cabinet/rxnorm.js";
 const provider = createRxNorm();
 const products = [];
 for (const externalId of ["198440", "857004"]) {

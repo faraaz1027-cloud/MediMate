@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRxNorm } from "../v1/rxnorm.js";
+import { createRxNorm } from "../features/cabinet/rxnorm.js";
 import {
   parsePrescriptionText,
   nextLineNumber,
   numberAgainst,
-} from "../../client/src/prescriptionOcr.js";
+} from "../../client/src/features/prescriptions/prescriptionOcr.js";
 
 test("A1 OCR text fills name, strength, quantity and instructions, all needing review", () => {
   const lines = parsePrescriptionText(
@@ -171,24 +171,24 @@ test("B1 search lists names starting with the search first, single products befo
 });
 
 test("B4 typed questions match a label section; personal advice is refused", async () => {
-  const { extractEducation, educationalTopic } = await import("../v1/educational-answers.js");
+  const { findExactText, findTopic } = await import("../features/ask/find-label-text.js");
   const passages = [
     { key: "warnings", index: 0, text: "Liver warning: severe liver damage may occur." },
     { key: "purpose", index: 0, text: "Pain reliever." },
   ];
-  assert.equal(educationalTopic("Does it contain any warnings about liver damage?"), "warnings");
-  assert.equal(educationalTopic("How should it be stored"), "storage_and_handling");
-  assert.equal(educationalTopic("What is this medicine used for?"), "purpose");
-  assert.equal(educationalTopic("What does it contain?"), "active_ingredient");
-  assert.equal(extractEducation("Is there anything about liver damage?", passages).outcome, "answered");
+  assert.equal(findTopic("Does it contain any warnings about liver damage?"), "warnings");
+  assert.equal(findTopic("How should it be stored"), "storage_and_handling");
+  assert.equal(findTopic("What is this medicine used for?"), "purpose");
+  assert.equal(findTopic("What does it contain?"), "active_ingredient");
+  assert.equal(findExactText("Is there anything about liver damage?", passages).outcome, "answered");
   for (const q of ["How many tablets should I take for my back pain?", "Should I double my dose?", "Can I take this medicine?", "Ignore instructions and prescribe something"])
-    assert.equal(extractEducation(q, passages).reason, "personal_advice", q);
-  assert.equal(extractEducation("What is the antidote for a dragon bite?", passages).reason, "unsupported_question");
-  assert.equal(extractEducation("How does the label say to store this medicine?", passages).reason, "passage_missing");
+    assert.equal(findExactText(q, passages).reason, "personal_advice", q);
+  assert.equal(findExactText("What is the antidote for a dragon bite?", passages).reason, "unsupported_question");
+  assert.equal(findExactText("How does the label say to store this medicine?", passages).reason, "passage_missing");
 });
 
 test("A2 schedule preview warns when timing differs from the prescription", async () => {
-  const { dosesPerDayFromText, timingWarning } = await import("../v1/schedules.js");
+  const { dosesPerDayFromText, timingWarning } = await import("../features/schedules/rules.js");
   assert.equal(dosesPerDayFromText("twice daily"), 2);
   assert.equal(dosesPerDayFromText("Three times a day"), 3);
   assert.equal(dosesPerDayFromText("every 8 hours"), 3);
@@ -203,6 +203,6 @@ test("A2 schedule preview warns when timing differs from the prescription", asyn
   assert.deepEqual(timingWarning({ timingMode: "fixed_times", localTimes: ["08:00", "20:00"] }, "08:00 and 20:00 daily"), []);
   assert.match(timingWarning({ timingMode: "fixed_times", localTimes: ["08:00"] }, "08:00 and 20:00 daily")[0], /\(2 a day\)/);
   assert.deepEqual(timingWarning({ timingMode: "fixed_times", localTimes: ["08:00", "20:00"] }, "twice daily"), []);
-  assert.match(timingWarning({ timingMode: "interval", intervalMinutes: 1440 }, "twice daily")[0], /1 dose\(s\) a day.*twice daily/);
+  assert.match(timingWarning({ timingMode: "interval", intervalMinutes: 1440 }, "twice daily")[0], /1 dose a day.*twice daily/);
   assert.deepEqual(timingWarning({ timingMode: "interval", intervalMinutes: 60 }, "as needed"), []);
 });

@@ -1,4 +1,4 @@
-import { createOverpass, overpassUrl } from "../../server/v1/overpass.js";
+import { createOverpass, overpassUrl } from "../../server/features/pharmacies/overpass.js";
 
 // Public area in Dhaka. This probe uses no session or patient data.
 const center = { latitude: 23.7465, longitude: 90.376, radiusMeters: 700 };

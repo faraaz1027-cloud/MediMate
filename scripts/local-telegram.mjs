@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {parseEnv} from 'node:util';
 import {pathToFileURL, fileURLToPath} from 'node:url';
-import {createTelegram} from '../server/v1/telegram.js';
+import {createTelegram} from '../server/core/telegram.js';
 
 export function telegramSettings(text) {
   let parsed;
@@ -32,7 +32,7 @@ if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.
     } else {
       process.env.TELEGRAM_BOT_TOKEN=settings.token;
       process.env.TELEGRAM_BOT_USERNAME=settings.username;
-      const entry={server:'../server/index.js',worker:'../server/worker.js',followup:'../server/followup-worker.js'}[mode];
+      const entry={server:'../server/index.js',worker:'../server/workers/task-messages.js',followup:'../server/workers/missed-doses.js'}[mode];
       await import(new URL(entry,import.meta.url));
     }
   } catch(error) {

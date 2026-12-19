@@ -29,7 +29,7 @@ for(const name of names){
  if(name.startsWith('client/')||name.startsWith('server/'))canonical.push({path:name,sha256:createHash('sha256').update(fs.readFileSync(source)).digest('hex')});
 }
 for(const sub of ['node_modules','verification/step18/node_modules'])fs.cpSync(path.join(deps,sub),path.join(dest,sub),{recursive:true,dereference:true});
-for(const selected of member==='all'?['sadat','faraaz','sahir']:[member])fs.writeFileSync(path.join(dest,'server/test/viva-'+selected+'.test.js'),`import {runVivaCase} from '../../verification/step42/cases.mjs';\nrunVivaCase('${selected}');\n`);
+for(const selected of member==='all'?['sadat','faraaz','sahir']:[member])fs.writeFileSync(path.join(dest,'server/test/viva-'+selected+'.test.js'),`import {runVivaCase} from './cases.mjs';\nrunVivaCase('${selected}');\n`);
 const hashName=name==='Rehearsal_Source'?'canonical-app-hashes.json':'canonical-app-hashes-'+name+'.json';
 fs.writeFileSync(path.join(review,hashName),JSON.stringify({source:root,rehearsal:dest,member,dependenciesCopiedFrom:deps,files:canonical},null,2)+'\n');
 console.log(JSON.stringify({rehearsal:dest,member,canonicalApplicationFilesHashed:canonical.length,dependencies:'copied from already installed lockfile-tested tools; no new clean-install claim',mode:'unmodified baseline application plus selected isolated tests; default expected 80 will fail until the student implements the exercise'}));

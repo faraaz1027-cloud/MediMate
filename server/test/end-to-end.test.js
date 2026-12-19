@@ -5,13 +5,12 @@ import fs from "node:fs";
 import mongoose from "mongoose";
 import {createHttpApp} from "../http-app.js";
 import {runtimeConfig} from "../runtime-config.js";
-import {db} from "../v1/store.js";
-import {createRxNorm} from "../v1/rxnorm.js";
-import {createOverpass} from "../v1/overpass.js";
-import {createTaskWorker} from "../v1/taskNotifications.js";
-import {createFollowupWorker} from "../v1/followup-worker.js";
-import {createSosWorker} from "../v1/sos-worker.js";
-import {handleTelegramUpdate} from "../v1/channels.js";
+import {db} from "../core/database.js";
+import {createRxNorm} from "../features/cabinet/rxnorm.js";
+import {createOverpass} from "../features/pharmacies/overpass.js";
+import {createTaskWorker} from "../features/tasks/messages.js";
+import {createMissedDoseWorker} from "../features/missed-doses/find-missed-doses.js";
+import {handleTelegramUpdate} from "../features/tasks/telegram-links.js";
 import {openFDAFixture,fixtureLabel} from "../../verification/step26/fixture.mjs";
 import {expectStatus as ok,syntheticPassword} from "../../verification/step27/fixture.mjs";
 
@@ -20,15 +19,15 @@ test("Step 37 one-patient complete scenario with independent linked caregiver/co
   await mongoose.connect(process.env.MONGODB_TEST_URI,{dbName});await db.init();
   let clock=new Date("2026-11-21T00:00:00Z"),server,base,updateId=100;
   const checks=[],exchanges=[],sends=[];
-  const telegram={enabled:true,username:"MediMateSyntheticBot",sendTaskNotice:async()=>{sends.push("task");return {messageId:String(sends.length)};},sendSosNotice:async(_,kind)=>{sends.push("sos_"+kind);return {messageId:String(sends.length)};}};
+  const telegram={enabled:true,username:"MediMateSyntheticBot",sendTaskNotice:async()=>{sends.push("task");return {messageId:String(sends.length)};}};
   const rxnorm=createRxNorm({spacingMs:0,fetchImpl:async url=>{
     const externalId=/rxcui\/(\d+)/.exec(url)[1];
     if(url.includes("properties.json"))return Response.json({properties:{rxcui:externalId,name:externalId==="198440"?"Synthetic primary product 500 MG Oral Tablet":"Synthetic combination product",tty:"SCD",suppress:"N"}});
     return Response.json({relatedGroup:{rxcui:null,conceptGroup:[{tty:"IN",conceptProperties:(externalId==="198440"?["161"]:["161","5489"]).map(rxcui=>({rxcui,name:rxcui==="161"?"acetaminophen":"hydrocodone",tty:"IN",suppress:"N"}))}]}});
   }});
   const labels=openFDAFixture();
-  const places=amenity=>createOverpass({amenity,spacingMs:0,fetchImpl:async()=>Response.json({elements:[{type:"node",id:amenity==="pharmacy"?701:702,lat:23.7465,lon:90.376,tags:{amenity,name:"Synthetic scenario "+amenity,phone:"+8801700000000"}}]})});
-  const services={rxnorm,openfda:labels.adapter,overpass:places("pharmacy"),hospitals:places("hospital"),telegram,now:()=>new Date(clock)};
+  const places=amenity=>createOverpass({spacingMs:0,fetchImpl:async()=>Response.json({elements:[{type:"node",id:amenity==="pharmacy"?701:702,lat:23.7465,lon:90.376,tags:{amenity,name:"Synthetic scenario "+amenity,phone:"+8801700000000"}}]})});
+  const services={rxnorm,openfda:labels.adapter,overpass:places("pharmacy"),telegram,now:()=>new Date(clock)};
   async function start(){const app=createHttpApp({db,config:runtimeConfig({NODE_ENV:"test",SERVE_CLIENT:"true"}),readiness:async()=>true,services});server=app.finish().listen(0,"127.0.0.1");await new Promise(r=>server.once("listening",r));base=`http://127.0.0.1:${server.address().port}/api/v1`;}
   await start();t.after(async()=>{if(server)await new Promise(r=>server.close(r));await mongoose.connection.dropDatabase();await mongoose.disconnect();});
   function client(){let cookie="",csrf="";return {async raw(path){const r=await fetch(base+path,{headers:{Cookie:cookie}});exchanges.push({method:"GET",path,status:r.status,response:"PDF bytes"});return r;},async call(method,path,body,key=randomUUID()){
@@ -37,7 +36,7 @@ test("Step 37 one-patient complete scenario with independent linked caregiver/co
   }};}
   async function register(c,role){ok(await c.call("GET","/auth/csrf"));return ok(await c.call("POST","/auth/register",{email:`complete-${role}@example.test`,password:syntheticPassword,displayName:`Synthetic Step 37 ${role}`}),201);}
   const owner=client(),caregiver=client(),contact=client(),a=await register(owner,"owner"),b=await register(caregiver,"caregiver"),c=await register(contact,"contact"),p="/patients/"+a.patientId;
-  const routes={A1:/\/prescriptions/,B1:/\/cabinet-items$/,B2:/label-candidates|information-card/,A2:/schedule/,C2:/\/doses\/.*actions/,A3:/inventory-settings|stock-|refill-lists/,A4:/pharmac|collection-task/,C1:/\/tasks\//,C3:/followup/,B3:/ingredient/,B4:/educational-answers/,C4:/report-exports|health-notes|analytics/,C5:/emergency|sos-incidents/};
+  const routes={A1:/\/prescriptions/,B1:/\/cabinet-items$/,B2:/label-candidates|information-card/,A2:/schedule/,C2:/\/doses\/.*actions/,A3:/inventory-settings|stock-|refill-lists/,A4:/pharmac|collection-task/,C1:/\/tasks\//,C3:/followup/,B3:/ingredient/,B4:/educational-answers/,C4:/report-exports|health-notes|analytics/};
   const record=(feature,input,expected,actual,records)=>checks.push({feature,input,expected,actual,records,passed:true,evidence:"docs/evidence/step37-exchanges.json",requestIndexes:exchanges.flatMap((x,i)=>(routes[feature]?.test(x.path)||feature==="Restart/persistence"&&i>=restartExchangeStart)?[i]:[])});
   let restartExchangeStart=Infinity;
   async function link(account,chatId){
@@ -75,9 +74,9 @@ test("Step 37 one-patient complete scenario with independent linked caregiver/co
   ok(await owner.call("POST",item+"/stock-transactions",{expectedRevision:settings.revision,reason:"opening",delta:"2",unit:"tablet"}),201);
   clock=new Date(startAt.getTime()+15*60000);
   for(const [dose,action] of [[doses[0],"taken"],[doses[1],"skipped"]]){const key=randomUUID(),body={expectedRevision:0,action,clientRequestId:key};const saved=ok(await caregiver.call("POST",`${p}/doses/${dose.id}/actions`,body,key));assert.equal(saved.dose.state,action);if(action==="taken"){assert.equal(saved.stockSyncStatus,"applied");assert.equal(ok(await caregiver.call("POST",`${p}/doses/${dose.id}/actions`,body,key)).actionId,saved.actionId);}}
-  assert.equal((await db.one("DoseOccurrence",{_id:doses[2].id})).state,"pending");
+  assert.equal((await db.findOne("DoseOccurrence",{_id:doses[2].id})).state,"pending");
   assert.equal(await db.count("DoseAction",{patientId:a.patientId}),2);
-  record("C2",{first:"taken",second:"skipped",actor:"caregiver"},"Two actions; remaining silence stays pending",{doseActions:await db.count("DoseAction",{patientId:a.patientId}),thirdState:(await db.one("DoseOccurrence",{_id:doses[2].id})).state},{firstDoseId:doses[0].id,secondDoseId:doses[1].id});
+  record("C2",{first:"taken",second:"skipped",actor:"caregiver"},"Two actions; remaining silence stays pending",{doseActions:await db.count("DoseAction",{patientId:a.patientId}),thirdState:(await db.findOne("DoseOccurrence",{_id:doses[2].id})).state},{firstDoseId:doses[0].id,secondDoseId:doses[1].id});
   let stock=ok(await owner.call("GET",item+"/stock"));assert.equal(stock.balance,"1");assert.equal(await db.count("StockTransaction",{patientId:a.patientId,reason:"dose_deduction"}),1);
   let checklist=ok(await owner.call("POST",p+"/refill-lists",{fromLowStock:true}),201);
   const listing=ok(await owner.call("GET",p+"/pharmacies?latitude=23.7465&longitude=90.376&radiusMeters=1000")).listings[0];
@@ -99,13 +98,13 @@ test("Step 37 one-patient complete scenario with independent linked caregiver/co
   record("A3",{opening:"2",oneDeduction:"-1",actualRefill:"5"},"Exactly one debit; checklist completion does not change stock; balance 6",{deductions:await db.count("StockTransaction",{patientId:a.patientId,reason:"dose_deduction"}),balance:ok(await owner.call("GET",item+"/stock")).balance},{cabinetItemId:medicine.id,refillListId:checklist.id});
   ok(await owner.call("PUT",p+"/followup-settings",{expectedRevision:null,enabled:true,delayMinutes:10,caregiverUserId:b.user.id,consent:true}));
   clock=new Date(startAt.getTime()+30*60000);
-  const followWorker=createFollowupWorker({db,telegram,now:()=>new Date(clock)});await followWorker.queueDue();await followWorker.deliverOne();
+  const followWorker=createMissedDoseWorker({db,telegram,now:()=>new Date(clock)});await followWorker.queueDue();await followWorker.deliverOne();
   let follow=ok(await caregiver.call("GET",p+"/followups")).followups[0];assert.equal(follow.occurrenceId,doses[2].id);
   follow=ok(await caregiver.call("POST",`${p}/followups/${follow.id}/acknowledge`,{expectedRevision:follow.revision}));
   follow=ok(await caregiver.call("POST",`${p}/followups/${follow.id}/resolve`,{expectedRevision:follow.revision,outcome:"unable_to_contact",note:"Synthetic follow-up outcome; no intake inferred"}));
-  assert.equal((await db.one("DoseOccurrence",{_id:doses[2].id})).state,"pending");
+  assert.equal((await db.findOne("DoseOccurrence",{_id:doses[2].id})).state,"pending");
   assert.equal(await db.count("DoseFollowup",{patientId:a.patientId}),1);assert.equal(sends.filter(x=>x==="task").length,2);
-  record("C3",{delayMinutes:10,unansweredDose:doses[2].id},"One escalation; resolving contact attempt never records skipped/taken",{followups:await db.count("DoseFollowup",{patientId:a.patientId}),status:follow.status,doseState:(await db.one("DoseOccurrence",{_id:doses[2].id})).state},{followupId:follow.id,taskId:follow.taskId});
+  record("C3",{delayMinutes:10,unansweredDose:doses[2].id},"One escalation; resolving contact attempt never records skipped/taken",{followups:await db.count("DoseFollowup",{patientId:a.patientId}),status:follow.status,doseState:(await db.findOne("DoseOccurrence",{_id:doses[2].id})).state},{followupId:follow.id,taskId:follow.taskId});
   for(const m of [medicine,combination]){const path=p+"/cabinet-items/"+m.id,candidate=ok(await owner.call("GET",path+"/ingredient-candidates"));ok(await owner.call("PUT",path+"/ingredient-confirmation",{expectedRevision:candidate.confirmationRevision,expectedCabinetRevision:candidate.cabinetItem.revision,expectedContentHash:candidate.contentHash,reviewed:true}));}
   const ingredients=ok(await owner.call("POST",p+"/ingredient-reviews",{cabinetItemIds:[medicine.id,combination.id]}),201);assert.equal(ingredients.result,"overlap");assert.equal(ingredients.overlaps[0].externalId,"161");
   ok(await owner.call("POST",`${p}/ingredient-reviews/${ingredients.id}/acknowledge`,{expectedRevision:ingredients.revision,note:"Synthetic comparison reviewed"}));
@@ -124,27 +123,13 @@ test("Step 37 one-patient complete scenario with independent linked caregiver/co
   const pdfResponse=await caregiver.raw(p+"/report-exports/"+report.id+"/content");assert.equal(pdfResponse.status,200);const pdf=Buffer.from(await pdfResponse.arrayBuffer());assert.equal(pdf.subarray(0,5).toString(),"%PDF-");
   const pdfHash=createHash("sha256").update(pdf).digest("hex");
   record("C4",exportBody,"PDF counts match the patient dataset, including unresolved unconfirmed dose",{...Object.fromEntries(Object.keys(expectedCounts).map(key=>[key,meta.snapshot[key]])),refills:meta.snapshot.refills.length,notes:meta.snapshot.healthNotes.length,pdfSha256:pdfHash},{reportId:report.id,noteId:note.id});
-  const invitation=ok(await owner.call("POST",p+"/emergency-contacts",{displayName:"Synthetic linked emergency contact",recipientUserId:c.user.id}),201);
-  ok(await contact.call("POST",`/me/emergency-invitations/${invitation.id}/respond`,{expectedRevision:invitation.revision,action:"consent"}));
-  const sosKey=randomUUID(),sosBody={confirmed:true,locationStatus:"denied"},sos=ok(await owner.call("POST",p+"/sos-incidents",sosBody,sosKey),201);
-  assert.equal(ok(await owner.call("POST",p+"/sos-incidents",sosBody,sosKey)).id,sos.id);
-  const sosWorker=createSosWorker({db,telegram,now:()=>new Date(clock)});await sosWorker.deliverOne();
-  let sosDetail=ok(await owner.call("GET",p+"/sos-incidents/"+sos.id));assert.equal(sosDetail.jobs[0].status,"sent");assert.equal(sosDetail.acknowledgements.length,0);
-  ok(await owner.call("POST",p+"/sos-incidents/"+sos.id+"/provider-requests",{providerKey:"classroom_demo",providerMode:"simulated"}),201);
-  ok(await contact.call("POST",`/me/sos-incidents/${sos.id}/acknowledge`,{expectedRevision:sosDetail.revision}));
-  sosDetail=ok(await owner.call("GET",p+"/sos-incidents/"+sos.id));assert.equal(sosDetail.dispatchConfirmed,false);
-  ok(await owner.call("POST",p+"/sos-incidents/"+sos.id+"/resolve",{expectedRevision:sosDetail.revision,outcome:"Synthetic scenario completed; no real provider contacted"}));await sosWorker.deliverOne();
-  ok(await contact.call("GET",p+"/sos-incidents/"+sos.id),404);
-  assert.deepEqual(sends.filter(x=>x.startsWith("sos_")),["sos_alert","sos_resolved"]);
-  record("C5",{recipientConsent:true,locationStatus:"denied",providerMode:"simulated"},"One alert, separate recipient acknowledgement, closure; no real dispatch",{incidents:await db.count("SosIncident",{patientId:a.patientId}),acknowledgements:await db.count("SosAcknowledgement",{incidentId:sos.id}),dispatchConfirmed:false,controlledNotices:2},{incidentId:sos.id,contactId:invitation.id});
   const beforeRestart=sends.length;restartExchangeStart=exchanges.length;await new Promise(r=>server.close(r));server=null;await mongoose.disconnect();await mongoose.connect(process.env.MONGODB_TEST_URI,{dbName});await db.init();await start();
   assert.equal(ok(await owner.call("GET",p+"/cabinet-items/"+medicine.id)).id,medicine.id);
   assert.equal(ok(await caregiver.call("GET",`${p}/followups/${follow.id}`)).status,"resolved");
-  assert.equal(ok(await owner.call("GET",p+"/sos-incidents/"+sos.id)).status,"resolved");
   const persistedPdf=Buffer.from(await (await caregiver.raw(p+"/report-exports/"+report.id+"/content")).arrayBuffer());assert.deepEqual(persistedPdf,pdf);
-  await createSosWorker({db,telegram,now:()=>new Date(clock)}).deliverOne();await createTaskWorker({db,telegram,now:()=>new Date(clock)}).deliverOne();assert.equal(sends.length,beforeRestart);
-  record("Restart/persistence",{restart:"HTTP server and MongoDB client connection"},"Sessions, sources, outcomes and exact PDF survive; no additional notice",{pdfUnchanged:true,additionalNotices:0,followupStatus:"resolved",sosStatus:"resolved"},{reportId:report.id,incidentId:sos.id});
-  const summary={runAt:new Date().toISOString(),synthetic:true,mode:"Real compiled-app HTTP/Express/MongoDB; controlled public/Telegram adapters only",databaseLifecycle:"Disposable database removed after assertions",controlledClock:clock.toISOString(),actors:{patientId:a.patientId,ownerUserId:a.user.id,caregiverUserId:b.user.id,contactUserId:c.user.id},checks,exchangeCount:exchanges.length,controlledNotices:{task:sends.filter(x=>x==="task").length,sosAlert:sends.filter(x=>x==="sos_alert").length,sosClosure:sends.filter(x=>x==="sos_resolved").length},limitations:["No live Telegram messages or emergency-provider requests","Public Overpass availability remains open","No native-browser or individual student evidence","Restart is HTTP server + database client reconnect; actual worker-process restart evidence is in Steps 28/34/36"]};
+  await createTaskWorker({db,telegram,now:()=>new Date(clock)}).deliverOne();assert.equal(sends.length,beforeRestart);
+  record("Restart/persistence",{restart:"HTTP server and MongoDB client connection"},"Sessions, sources, outcomes and exact PDF survive; no additional notice",{pdfUnchanged:true,additionalNotices:0,followupStatus:"resolved"},{reportId:report.id});
+  const summary={runAt:new Date().toISOString(),synthetic:true,mode:"Real compiled-app HTTP/Express/MongoDB; controlled public/Telegram adapters only",databaseLifecycle:"Disposable database removed after assertions",controlledClock:clock.toISOString(),actors:{patientId:a.patientId,ownerUserId:a.user.id,caregiverUserId:b.user.id,contactUserId:c.user.id},checks,exchangeCount:exchanges.length,controlledNotices:{task:sends.filter(x=>x==="task").length},limitations:["No live Telegram messages or emergency-provider requests","Public Overpass availability remains open","No native-browser or individual student evidence","Restart is HTTP server + database client reconnect; actual worker-process restart evidence is in Steps 28/34/36"]};
   fs.mkdirSync("docs/evidence",{recursive:true});fs.mkdirSync("output/pdf",{recursive:true});fs.writeFileSync("docs/evidence/step37-scenario.json",JSON.stringify(summary,null,2)+"\n");fs.writeFileSync("docs/evidence/step37-exchanges.json",JSON.stringify({runAt:summary.runAt,mode:summary.mode,exchanges},null,2)+"\n");fs.writeFileSync("output/pdf/step37-synthetic-visit.pdf",pdf);
-  assert.equal(new Set(checks.map(x=>x.feature)).size,14);
+  assert.equal(new Set(checks.map(x=>x.feature)).size,13);
 });

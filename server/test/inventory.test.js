@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import mongoose from "mongoose";
-import { createV1 } from "../v1/app.js";
-import { db } from "../v1/store.js";
+import { createApi } from "../core/api.js";
+import { db } from "../core/database.js";
 import {
   seedDoseSchedule,
   expectStatus as ok,
@@ -23,7 +23,7 @@ test(
     const app = express();
     app.use(
       "/api/v1",
-      createV1({
+      createApi({
         db,
         now: () => new Date(clock),
         telegram: { enabled: false },
@@ -245,7 +245,14 @@ test(
         assert.equal(results[0].actionId, results[2].actionId);
         const history = await ledger();
         // Each stock entry names the person who made it.
-        assert.ok(history.every((e) => typeof e.actorName === "string" && e.actorName && e.actorName !== e.actorUserId));
+        assert.ok(
+          history.every(
+            (e) =>
+              typeof e.actorName === "string" &&
+              e.actorName &&
+              e.actorName !== e.actorUserId,
+          ),
+        );
         const debits = history.filter((r) => r.reason === "dose_deduction");
         assert.equal(debits.length, 2);
         debit = debits.find(
@@ -411,6 +418,69 @@ test(
           ),
         );
         assert.equal((await getStock()).coverageStatus, "unavailable");
+      },
+    );
+
+    await t.test(
+      "doses that a later count already includes leave the count as it is",
+      async () => {
+        const counted = await seedDoseSchedule(
+          owner,
+          p,
+          clock,
+          "Synthetic counted later",
+        );
+        const path = p + "/cabinet-items/" + counted.cabinet.id;
+        const mark = (chosen, who = owner, key = randomUUID()) =>
+          who.call(
+            "POST",
+            path + "/stock-reconciliation",
+            { doses: chosen },
+            key,
+          );
+        clock = new Date(counted.start.getTime() + 25 * 60000);
+        const [first, second, third] = counted.occurrences;
+        ok(await taken(first));
+        ok(await taken(second));
+        const seen = (await getStock(path)).pendingDeductions.map(
+          ({ id, actionRevision }) => ({ id, actionRevision }),
+        );
+        assert.equal(seen.length, 2);
+        // Without a count, there is nothing that can include a dose.
+        assert.equal((await mark(seen)).status, 409);
+
+        const setup = ok(await setStock(path, null, "tablet", "0"));
+        ok(await entry(path, setup.revision, "opening", "30"), 201);
+        assert.equal((await getStock(path)).stockSyncStatus, "needs_review");
+
+        // One dose that changed stops the whole list, and nothing is saved.
+        const old = [seen[0], { ...seen[1], actionRevision: 9 }];
+        assert.equal((await mark(old)).status, 409);
+        assert.equal((await getStock(path)).pendingDeductions.length, 2);
+        assert.equal((await mark([])).status, 422);
+        assert.equal((await mark([{ id: seen[0].id }])).status, 422);
+        assert.equal((await mark(seen, caregiver)).status, 403);
+
+        const key = randomUUID();
+        assert.equal(ok(await mark(seen, owner, key)).markedDoses, 2);
+        assert.equal(ok(await mark(seen, owner, key)).markedDoses, 2);
+        assert.equal((await mark(seen)).status, 409);
+        const stock = await getStock(path);
+        assert.equal(stock.balance, "30");
+        assert.equal(stock.stockSyncStatus, "clear");
+        assert.deepEqual(stock.pendingDeductions, []);
+        assert.equal(
+          ok(await owner.call("GET", p + "/doses/" + first.id)).dose
+            .stockSyncStatus,
+          "already_counted",
+        );
+
+        // Nothing was subtracted, so a correction has nothing to put back.
+        ok(await correction(first, 1, "skipped"));
+        assert.equal((await getStock(path)).balance, "30");
+        // The next dose is subtracted as usual.
+        ok(await taken(third));
+        assert.equal((await getStock(path)).balance, "29");
       },
     );
 
