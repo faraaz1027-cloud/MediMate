@@ -1,0 +1,802 @@
+/* Shared parts. Each block matches one file in src/shared. */
+
+.icon {
+  flex: none;
+}
+
+/* --- Button --- */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: var(--size-text);
+  font-weight: 600;
+  line-height: 20px;
+  text-decoration: none;
+  transition: background-color 150ms ease-out;
+}
+
+.button:disabled {
+  opacity: 0.55;
+}
+
+.button-go {
+  background: var(--blue);
+  color: var(--on-solid);
+}
+
+.button-go:hover:enabled {
+  background: var(--blue-strong);
+}
+
+.button-save {
+  background: var(--green);
+  color: var(--on-solid);
+}
+
+.button-save:hover:enabled {
+  background: var(--green-strong);
+}
+
+.button-secondary {
+  background: var(--card);
+  border-color: var(--blue);
+  color: var(--blue-text);
+}
+
+.button-secondary:hover {
+  background: var(--blue-soft);
+}
+
+.button-caution {
+  background: var(--card);
+  border-color: var(--amber-text);
+  color: var(--amber-text);
+}
+
+.button-caution:hover:enabled {
+  background: var(--amber-soft);
+}
+
+.button-delete {
+  background: var(--card);
+  border-color: var(--red);
+  color: var(--red-text);
+}
+
+.button-delete-final {
+  background: var(--red);
+  color: var(--on-solid);
+}
+
+.button-delete-final:hover:enabled {
+  background: var(--red-strong);
+}
+
+.button-quiet {
+  padding-inline: 8px;
+  background: transparent;
+  color: var(--blue-text);
+}
+
+.button-quiet:hover:enabled {
+  background: var(--blue-soft);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.button-row:empty {
+  display: none;
+}
+
+.icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.icon-button:hover:enabled,
+.icon-button[aria-pressed="true"] {
+  background: var(--blue-soft);
+  color: var(--blue-text);
+}
+
+/* --- Links --- */
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--blue-text);
+  font-size: var(--size-caption);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --- Badge --- */
+.badge-label {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 8px;
+  font-size: var(--size-caption);
+  font-weight: 500;
+}
+
+.badge-good {
+  background: var(--green-soft);
+  color: var(--green-text);
+}
+
+.badge-warning {
+  background: var(--amber-soft);
+  color: var(--amber-text);
+}
+
+.badge-problem {
+  background: var(--red-soft);
+  color: var(--red-text);
+}
+
+.badge-info {
+  background: var(--blue-soft);
+  color: var(--blue-text);
+}
+
+/* --- Notice --- */
+.notice {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+}
+
+.notice-problem {
+  background: var(--red-soft);
+}
+
+.notice-warning {
+  background: var(--amber-soft);
+}
+
+.notice-info {
+  background: var(--blue-soft);
+}
+
+.notice-problem > .icon,
+.notice-problem strong {
+  color: var(--red-text);
+}
+
+.notice-warning > .icon,
+.notice-warning strong {
+  color: var(--amber-text);
+}
+
+.notice-text {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.notice strong {
+  font-size: var(--size-section);
+  font-weight: 600;
+}
+
+/* --- Card, headings and plain text helpers --- */
+.card {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.card > .button,
+.card > .text-link {
+  justify-self: start;
+}
+
+.section-title {
+  margin: 0;
+  font-size: var(--size-section);
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.small {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+.text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.divider {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+/* --- Form fields --- */
+.form {
+  display: grid;
+  gap: 18px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+
+.field-label {
+  font-size: var(--size-caption);
+  font-weight: 500;
+}
+
+.field-hint {
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.field textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.field input:read-only {
+  background: var(--page);
+}
+
+.field [aria-invalid="true"] {
+  border: 2px solid var(--red);
+}
+
+.field ::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* Two short fields beside each other, such as a date and a time. */
+.field-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* A longer label uses two lines. The inputs still line up. */
+  align-items: end;
+  gap: 16px;
+}
+
+/* --- Date and time fields --- */
+.moment-fields {
+  display: flex;
+  gap: 12px;
+}
+
+/* Only as wide as a date or a time, so the button is close to the text. */
+.date-field,
+.time-field {
+  position: relative;
+  flex: 0 1 176px;
+  align-content: start;
+  width: 176px;
+}
+
+.time-field {
+  flex-basis: 148px;
+  width: 148px;
+}
+
+.input-with-button {
+  position: relative;
+}
+
+.input-with-button input {
+  padding-right: 44px;
+}
+
+/* The button beside it opens our own calendar or time wheels. */
+.input-with-button input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.input-with-button button {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--blue-text);
+}
+
+.input-with-button button:hover:enabled,
+.input-with-button button[aria-expanded="true"] {
+  background: var(--blue-soft);
+}
+
+/* "Show" is a word, so it needs more space than an icon. */
+.password-input input {
+  padding-right: 72px;
+}
+
+.password-input button {
+  width: 64px;
+  font-size: var(--size-caption);
+  font-weight: 600;
+}
+
+/* Edge adds its own eye. One button is enough. */
+.password-input input::-ms-reveal {
+  display: none;
+}
+
+/* --- A small box that opens under a button --- */
+.popup {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 6;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 10px 30px rgb(8 15 30 / 22%);
+  color: var(--ink);
+}
+
+.calendar {
+  width: 308px;
+}
+
+.calendar-head,
+.calendar-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  padding: 6px 0;
+}
+
+.calendar-week-day {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 28px;
+  text-align: center;
+}
+
+.calendar-day {
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--size-caption);
+  font-weight: 500;
+}
+
+.calendar-day:hover:enabled {
+  background: var(--blue-soft);
+}
+
+.calendar-day[aria-current="date"] {
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+  color: var(--blue-text);
+  font-weight: 700;
+}
+
+.calendar-day[aria-pressed="true"] {
+  background: var(--blue);
+  color: var(--on-solid);
+  font-weight: 700;
+}
+
+.calendar-day:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+}
+
+.time-popup {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 216px;
+}
+
+.wheels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+/* Three rows can be seen. The chosen value is always in the middle. */
+.wheel {
+  position: relative;
+  height: 120px;
+  overflow: hidden;
+  border-radius: 10px;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.wheel::before {
+  position: absolute;
+  inset: 40px 0;
+  border-radius: 10px;
+  background: var(--blue-soft);
+  content: "";
+}
+
+.wheel-rows {
+  position: relative;
+}
+
+.wheel-row {
+  height: 40px;
+  color: var(--muted);
+  line-height: 40px;
+  text-align: center;
+}
+
+.wheel-row[role="option"] {
+  color: var(--blue-text);
+  font-size: var(--size-section);
+  font-weight: 700;
+}
+
+.help {
+  position: relative;
+  display: inline-block;
+}
+
+.help-text {
+  display: grid;
+  gap: 8px;
+  width: min(320px, calc(100vw - 48px));
+  padding: 16px;
+  font-size: var(--size-caption);
+  font-weight: 400;
+}
+
+.help-text p {
+  margin: 0;
+}
+
+/* The list of problems that ValidatedForm shows above a form. */
+.alert {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--red-soft);
+  overflow-wrap: anywhere;
+}
+
+.alert p,
+.alert ul {
+  margin: 0;
+}
+
+.check-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+/* Tick boxes and round choices, drawn the same in light and dark. */
+input[type="checkbox"],
+input[type="radio"] {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 1.5px solid var(--control);
+  border-radius: 5px;
+  background: var(--card);
+  appearance: none;
+  cursor: pointer;
+}
+
+input[type="radio"] {
+  border-radius: 50%;
+}
+
+input[type="checkbox"]:checked {
+  border-color: var(--blue);
+  background: var(--blue);
+}
+
+/* The tick: two sides of a small box, turned a little. */
+input[type="checkbox"]:checked::before {
+  width: 6px;
+  height: 11px;
+  margin-top: -3px;
+  border: solid var(--on-solid);
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+
+input[type="radio"]:checked {
+  border: 6px solid var(--blue);
+}
+
+input[type="checkbox"]:disabled,
+input[type="radio"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* --- Steps of a longer task --- */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.steps li[aria-current="step"] {
+  color: var(--blue-text);
+  font-weight: 700;
+}
+
+.step-number {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--control);
+  border-radius: 50%;
+  font-size: var(--size-caption);
+}
+
+.steps li[aria-current="step"] .step-number {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--on-solid);
+}
+
+.steps .is-done .step-number {
+  border-color: var(--green);
+  color: var(--green-text);
+}
+
+/* --- Filter chips --- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--size-caption);
+  font-weight: 500;
+}
+
+.chip:hover {
+  background: var(--page);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--blue-text);
+}
+
+/* --- "⋯" menu --- */
+.more-menu {
+  position: relative;
+}
+
+.more-menu-list {
+  position: absolute;
+  right: 0;
+  z-index: 4;
+  display: grid;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--control);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.more-menu-list button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+
+.more-menu-list button:hover {
+  background: var(--blue-soft);
+}
+
+.more-menu-list .is-delete {
+  color: var(--red-text);
+}
+
+/* --- Dialog --- */
+.dialog {
+  width: min(480px, calc(100vw - 32px));
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(8 15 30 / 60%);
+}
+
+.dialog h2 {
+  margin: 0 0 12px;
+  font-size: var(--size-section);
+}
+
+.dialog p {
+  margin: 0 0 20px;
+}
+
+/* --- Short message after a save --- */
+.message-area {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 8;
+  width: max-content;
+  max-width: min(560px, calc(100vw - 32px));
+  transform: translateX(-50%);
+}
+
+.message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--page);
+}
+
+.message a,
+.message button {
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --- Loading and empty --- */
+.loading-rows {
+  display: grid;
+  gap: 10px;
+}
+
+.loading-row {
+  height: 56px;
+  border-radius: 10px;
+  background: var(--line);
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 24px 0;
+}
+
+.empty p {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--muted);
+}
+
+@media (max-width: 800px) {
+  .card {
+    padding: 18px;
+  }
+
+  .input-with-button input {
+    padding-left: 10px;
+  }
+
+  .steps {
+    gap: 8px 14px;
+    font-size: var(--size-caption);
+  }
+
+  .steps li {
+    gap: 6px;
+  }
+
+  .message-area {
+    bottom: 88px;
+  }
+}

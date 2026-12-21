@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import mongoose from "mongoose";
-import { createV1 } from "../v1/app.js";
-import { db } from "../v1/store.js";
-import { createTaskWorker } from "../v1/taskNotifications.js";
-import { handleTelegramUpdate } from "../v1/channels.js";
-import { TelegramError } from "../v1/telegram.js";
+import { createApi } from "../core/api.js";
+import { db } from "../core/database.js";
+import { createTaskWorker } from "../features/tasks/messages.js";
+import { handleTelegramUpdate } from "../features/tasks/telegram-links.js";
+import { TelegramError } from "../core/telegram.js";
 
 test(
   "Step 23 C1 task lifecycle, channel consent and persisted notification worker (controlled Telegram)",
@@ -52,7 +52,7 @@ test(
     };
     async function start() {
       const app = express();
-      app.use("/api/v1", createV1({ db: wrapped, telegram, now }));
+      app.use("/api/v1", createApi({ db: wrapped, telegram, now }));
       server = app.listen(0, "127.0.0.1");
       await new Promise((r) => server.once("listening", r));
       base = `http://127.0.0.1:${server.address().port}/api/v1`;
@@ -362,7 +362,7 @@ test(
           ).body.data.challengeUrl,
           null,
         );
-        const stored = await db.one("ChannelChallenge", { _id: challenge.id });
+        const stored = await db.findOne("ChannelChallenge", { _id: challenge.id });
         assert.equal(stored.tokenHash.length, 64);
         assert.ok(
           !JSON.stringify(
@@ -382,7 +382,7 @@ test(
           now,
         );
         assert.equal(
-          (await db.one("ChannelChallenge", { _id: challenge.id })).status,
+          (await db.findOne("ChannelChallenge", { _id: challenge.id })).status,
           "pending",
         );
         updates = [
@@ -442,7 +442,7 @@ test(
       "unlinked/stale notices suppress; explicit failure retry retains attempts and does not acknowledge",
       async () => {
         await drain();
-        let jobs = await db.list("NotificationJob", { taskId: task.id }, 5);
+        let jobs = await db.findMany("NotificationJob", { taskId: task.id }, 5);
         assert.ok(jobs.every((j) => j.status === "suppressed"));
         let job = jobs.find((j) => j.generation === 1);
         outcome = "failed";
@@ -457,7 +457,7 @@ test(
           200,
         );
         await drain();
-        job = await db.one("NotificationJob", { _id: job._id });
+        job = await db.findOne("NotificationJob", { _id: job._id });
         assert.equal(job.status, "failed");
         outcome = "sent";
         const retryPath = route + `/${task.id}/notifications/${job._id}/retry`,
@@ -471,12 +471,12 @@ test(
           200,
         );
         await Promise.all([worker.deliverOne(), worker.deliverOne()]);
-        job = await db.one("NotificationJob", { _id: job._id });
+        job = await db.findOne("NotificationJob", { _id: job._id });
         assert.equal(job.status, "sent");
         assert.equal(job.attemptCount, 3);
         assert.equal(sends, 2);
         assert.equal(
-          (await db.one("Task", { _id: task.id })).acknowledgedAt,
+          (await db.findOne("Task", { _id: task.id })).acknowledgedAt,
           null,
         );
         assert.equal((await owner.call("POST", retryPath, {})).status, 409);
@@ -538,7 +538,7 @@ test(
         const u = await create({ title: "Unknown-outcome synthetic task" });
         outcome = "unknown";
         await drain();
-        let job = await db.one("NotificationJob", { taskId: u.id });
+        let job = await db.findOne("NotificationJob", { taskId: u.id });
         assert.equal(job.status, "unknown");
         assert.equal(
           (
@@ -555,7 +555,7 @@ test(
         assert.equal(sends, before);
         outcome = "sent";
         const crash = await create({ title: "Interrupted synthetic task" });
-        job = await db.one("NotificationJob", { taskId: crash.id });
+        job = await db.findOne("NotificationJob", { taskId: crash.id });
         await db.update(
           "NotificationJob",
           { _id: job._id },
@@ -574,7 +574,7 @@ test(
         });
         await worker.deliverOne();
         assert.equal(
-          (await db.one("NotificationJob", { _id: job._id })).status,
+          (await db.findOne("NotificationJob", { _id: job._id })).status,
           "unknown",
         );
         assert.equal(sends, before);
@@ -588,7 +588,7 @@ test(
         const before = sends;
         await drain();
         assert.equal(
-          (await db.one("NotificationJob", { taskId: r.id })).errorCode,
+          (await db.findOne("NotificationJob", { taskId: r.id })).errorCode,
           "ACCESS_REVOKED",
         );
         assert.equal(sends, before);
@@ -601,7 +601,7 @@ test(
         );
         await drain();
         assert.equal(
-          (await db.one("NotificationJob", { taskId: u.id })).errorCode,
+          (await db.findOne("NotificationJob", { taskId: u.id })).errorCode,
           "NOT_LINKED",
         );
         assert.equal(sends, before);
@@ -630,7 +630,7 @@ test(
           now,
         );
         assert.equal(
-          (await db.one("ChannelChallenge", { _id: ch.id })).status,
+          (await db.findOne("ChannelChallenge", { _id: ch.id })).status,
           "pending",
         );
         const count = await mongoose.model("Task").countDocuments(),
@@ -653,7 +653,7 @@ test(
         worker = createTaskWorker({ db, telegram, now });
         await worker.pollOnce();
         assert.ok(
-          (await db.one("WorkerState", { name: "telegram" })).offset >= 3,
+          (await db.findOne("WorkerState", { name: "telegram" })).offset >= 3,
         );
         assert.ok(
           (

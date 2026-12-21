@@ -25,7 +25,7 @@ Read the actual [Step 14 A2 desktop design](https://www.figma.com/design/1Zy0Jqs
 
 Documented implementation adaptations: saved-list/detail navigation stays consistent with A1/B1/C1; source selection/review, UTC endpoints, interval anchor, revision/token failures, pause/resume and version/event history are real controls rather than hardcoded prototype examples. The preview follows the source form within the editor to preserve its actual review order on mobile. Prototype-only failure/loading/SOS links are not exposed as product functionality. Exact Figma pixel parity and the not-yet-built C2/B2 screens are not claimed.
 
-- `client/src/ScheduleBuilder.jsx`: source selection, reviewed preview/confirmation, idempotent explicit retries, detail/versions/events, pause/resume, stale response guards, loading/error/empty states.
+- `client/src/features/schedules/` (before 17 December 2026: `ScheduleBuilder.jsx`): source selection, reviewed preview/confirmation, idempotent explicit retries, detail/versions/events, pause/resume, stale response guards, loading/error/empty states.
 - `server/v1/schedule-time.js`: normalization, explicit bounds, timezone/DST arithmetic, deterministic event generation.
 - `server/v1/schedules.js`: patient/permission/source checks, token lifecycle, transactional creation/replacement/pause/resume, pagination.
 - `server/v1/store.js`: additive models/indexes, batch writes and hidden source coordination counters. No destructive migration/backfill or invented prior dose history.

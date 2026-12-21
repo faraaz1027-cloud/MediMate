@@ -22,7 +22,7 @@ Course: CSE471, Section 01, Fall 2026.
 | C4 | Sahir Jawad Chowdhury | 3 | Analytics and visit report |
 | C5 | Sahir Jawad Chowdhury | 3 | Emergency SOS and assistance coordination |
 
-All original 12 functions remain. C5 is an additional function: contribution totals are 4, 4 and 5. Faculty approval and any faculty-assigned additions still need confirmation.
+All original 12 functions remain. **The additional C5 was removed from the app on 17 December 2026**, so the text about it below is history. With C5: contribution totals are 4, 4 and 5. Faculty approval and any faculty-assigned additions still need confirmation.
 
 ## Acceptance criteria
 ### A1 — Prescription import, review and change tracking
@@ -67,7 +67,11 @@ All original 12 functions remain. C5 is an additional function: contribution tot
 ### B4 — Source-grounded information assistant
 - Retrieve relevant passages for educational questions and display citations or passages.
 - Handle insufficient evidence and support feedback and conversation deletion.
-- Local language-model selection and hardware feasibility remain undecided.
+- Use Groq (free plan) for answers when a key is set and the owner allows it; show exact label text otherwise.
+- Answer general questions too. Show them apart from label answers, and say that they have no source.
+- Show the emergency number without AI when a question describes an emergency.
+- Send only the question, medicine names, strength, form, ingredients and matching label text, and the earlier answer for a follow-up. Never send the patient's name or notes.
+- Check every AI answer before showing it: quotes against the saved label, and all text for advice and unknown doses.
 - Do not generate prescribing decisions or unsupported treatment advice.
 
 ### C1 — Caregiver tasks and handover board

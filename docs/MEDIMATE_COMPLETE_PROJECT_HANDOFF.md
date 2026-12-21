@@ -15,9 +15,11 @@ checkpoint from the current documentation-follow-up head and its own checks.
 **Repository:** https://github.com/faraaz1027-cloud/MediMate  
 **Canonical working checkout:** `C:\Users\jfaar\Documents\Codex\MediMate-A3\Source`  
 **Delivery folder:** `C:\Users\jfaar\Documents\Codex\MediMate-A3`  
-**Current local branch:** `feature/figma-module1-ui`.
+**Current local branch:** `feature/complete-project-review`.  
+**Current local base SHA:** `66313891c3805fef84a81ec4c19c3ea9e9aa6692`; local source/documentation changes are uncommitted.  
+**Current service state (22 Nov 2026):** canonical member app/database ports 1212/27028 remain offline. A disposable audit environment later ran on MongoDB replica port 59337, API 52344 and browser proxy 5173, then gracefully stopped; see `docs/evidence/readiness-local-priority-20261122/evidence/audit-cleanup.json`. Its synthetic checks are recorded in `docs/evidence/readiness-local-priority-20261122/`.
 
-This handoff consolidates the current implementation, course context, working procedures, evidence and unfinished acceptance tasks. It describes the local project and dated evidence, not a submitted or clinically approved product. No tests were rerun solely to write this file. Current source code and its regression tests resolve implementation details; older numbered documents retain the state of their own step and may describe work as future that was implemented later.
+This handoff consolidates the project purpose, architecture, feature behavior, course context, setup, reports, evidence and remaining acceptance work. It describes the local project and dated evidence, not a submitted or clinically approved product. Source details should be read with the dated local repair addendum and current Git state; older numbered documents retain their historical status.
 
 ## Contents
 
@@ -53,14 +55,19 @@ This handoff consolidates the current implementation, course context, working pr
 | --- | --- |
 | Module 1: A1/B1/C1 | Implemented; focused API/UI/Newman evidence exists; C1 actual Telegram receipt verified; refined Figma interface integrated. Personal assessments remain open. |
 | Module 2: A2/B2/C2 | Implemented and technically tested. Personal demonstration, live reminder delivery and deployment acceptance remain open. |
-| Module 3: A3/A4/B3/B4/C3/C4/C5 | Implemented with controlled connected tests. Outstanding live-provider evidence, personal demonstrations and C5 assessment confirmation remain. |
-| Latest frontend | Production build and production-bundle DOM integration passed on 22 November after the mobile fix. Native review has limited, recorded screen coverage. |
-| Full backend baseline | Step 43 recorded 187 passed, zero failed/skipped on 21 November. This is a dated full-suite result, not a claim that it reran after every subsequent edit. |
-| Cloud deployment | Configuration prepared; no verified complete cloud UI/API/database/worker deployment in the available evidence. |
-| Git publication | Significant local changes remain uncommitted. Historical hosted checks do not cover the exact current local checkout. |
-| Course submission | No final submission receipt or faculty acceptance is recorded. Deadline, channel and exact final rubric remain unconfirmed. |
+| Module 3: A3/A4/B3/B4/C3/C4/C5 | Implemented with controlled connected tests. Outstanding live-provider evidence and personal demonstrations remain. C5 assessment is deferred by user instruction; existing code is preserved. |
+| Latest local frontend | Vite production build, compiled UI integration and 190 backend tests passed in the latest recorded `npm run verify` on 22 November. Native Chrome only showed a stale already-loaded synthetic page; current local API/database ports are offline. |
+| Mobile performance repair | Public JS transfer decreased from 396,956 to 112,205 bytes (~72%). Two local mobile Lighthouse runs scored 97 with LCP about 2.56 s; the illustrative 2.5 s target remains slightly missed. See `docs/evidence/readiness-local-priority-20261122/`. |
+| Current source | Dirty, uncommitted changes on `feature/complete-project-review`, based on `66313891c3805fef84a81ec4c19c3ea9e9aa6692`. The earlier publication/hosted CI results do not cover this current dirty snapshot. |
+| Local services | MongoDB/app were not running on canonical ports 27028/1212 during the 22 November check. An isolated environment later started with the existing local MongoDB binary after loopback access was authorized; it was stopped after checks. |
+| Deployment | User-directed plan is finish and run locally, then deploy on Vercel. No deployment was performed or verified. |
+| Course submission | No final submission receipt or faculty acceptance is recorded. The user has supplied two report templates and said not to spend time on the deadline. |
 
-The latest C1 Telegram evidence supersedes Step 43's earlier statement that no bot/recipient was configured. The latest Figma work supersedes older screenshots for current visual appearance. Neither change automatically closes other modules' live or human gates.
+The latest C1 Telegram evidence supersedes Step 43's earlier statement that no bot/recipient was configured. The latest Figma work supersedes older screenshots for current visual appearance. C5 work/assessment is deferred at the user's request; preserve existing code and ownership. Neither change automatically closes other modules' live or human gates.
+
+### Latest local repair details (22 November 2026)
+
+The dirty working tree includes a navigation accessible-name/loading-layout adjustment in `client/src/App.jsx`; precompressed public JS/CSS output in `client/vite.config.js`; narrowly scoped gzip negotiation for hashed public assets in `server/http-app.js`; the isolated behavior test `server/test/static-assets.test.js`; visible-label selectors aligned in `verification/step18/run.mjs`; and a corrected, date-qualified Telegram evidence statement in `docs/viva/SAHIR.md`. The latest run measured JS transfer falling about 72%; the 2.5-second illustrative mobile LCP target remains slightly missed. Exact metrics, test logs, service state and current evidence limitations are in `docs/CURRENT_READINESS_REPAIR.md` and `docs/evidence/readiness-local-priority-20261122/`.
 
 ## 2. Purpose and boundaries
 
@@ -147,18 +154,18 @@ Paths in this section are relative to the canonical checkout.
 | --- | --- |
 | `client/src/App.jsx` | Authentication, account/access work, current patient, permission-aware feature navigation and shared workspace. |
 | `client/src/request.js` | Shared HTTP behavior, session/error recovery and request coordination. |
-| `client/src/PrescriptionReview.jsx` | A1. |
-| `client/src/ScheduleBuilder.jsx` | A2. |
-| `client/src/InventoryBoard.jsx` | A3 stock, reconciliation and refill lists. |
-| `client/src/PharmacyCoordination.jsx` | A4 pharmacy preference and linked collection-task interface. |
+| `client/src/features/prescriptions/` | A1. |
+| `client/src/features/schedules/` | A2. |
+| `client/src/features/stock/` | A3 stock, reconciliation and refill lists. |
+| `client/src/features/pharmacies/` | A4 pharmacy preference and linked collection-task interface. |
 | `client/src/MedicineCabinet.jsx` | B1. |
 | `client/src/MedicineInformation.jsx` | B2. |
 | `client/src/IngredientReview.jsx` | B3. |
 | `client/src/EducationalAssistant.jsx` | B4. |
-| `client/src/TaskBoard.jsx` | C1. |
-| `client/src/DoseBoard.jsx` | C2. |
-| `client/src/FollowupBoard.jsx` | C3. |
-| `client/src/VisitReports.jsx` | C4. |
+| `client/src/features/tasks/` | C1. |
+| `client/src/features/doses/` | C2. |
+| `client/src/features/missed-doses/` | C3. |
+| `client/src/features/reports/` | C4. |
 | `client/src/SosBoard.jsx`, `EmergencyInbox.jsx` | C5 owner/activator and recipient workflows. |
 | `client/src/ConfirmAction.jsx` | Shared confirmation interface. |
 | `client/src/figma.css`, `App.css`, `index.css` | Current theme/layout and existing component styling. |
@@ -196,7 +203,7 @@ Shared UI handles loading/empty/error states, stale requests, field errors, sess
 
 ### A1 — Prescription import, review and change tracking
 
-**Owner:** Sadat; Module 1. **Primary code:** `PrescriptionReview.jsx`, `server/v1/prescriptions.js`.
+**Owner:** Sadat; Module 1. **Primary code:** `features/prescriptions/`, `server/v1/prescriptions.js`.
 
 The user manually enters a prescription or extracts English printed text from a PNG/JPEG in the browser. The user corrects the editable draft, links the intended cabinet record, and reviews dose quantity, unit, timing and duration. Ambiguity remains a clarification state; OCR never auto-confirms. The original image is not uploaded or retained by this workflow. PDF OCR is not implemented by the latest interface update.
 
@@ -204,7 +211,7 @@ Confirmation freezes the reviewed version and instructions. Later changes create
 
 ### A2 — Verified medication schedule builder
 
-**Owner:** Sadat; Module 2. **Primary code:** `ScheduleBuilder.jsx`, `schedules.js`, `schedule-time.js`.
+**Owner:** Sadat; Module 2. **Primary code:** `features/schedules/`, `schedules.js`, `schedule-time.js`.
 
 A2 turns eligible confirmed A1 instructions and cabinet identity into an explicit schedule preview. Quantity per dose and strength remain distinct. The user reviews timezone, dates, wall-clock timing and resulting UTC occurrences before confirming. Preview tokens are actor/patient/source-bound, expiring and single-use; changed sources invalidate stale confirmation.
 
@@ -262,7 +269,7 @@ This documented choice avoids model cost and unsupported summaries. Broader conv
 
 ### C1 — Caregiver tasks and handover board
 
-**Owner:** Sahir; Module 1. **Primary code:** `TaskBoard.jsx`, `tasks.js`, `taskNotifications.js`, `channels.js`, `telegram.js`.
+**Owner:** Sahir; Module 1. **Primary code:** `client/src/features/tasks/`, `tasks.js`, `taskNotifications.js`, `channels.js`, `telegram.js`.
 
 Users create and assign permitted tasks. Assignees accept, complete and reopen tasks through recorded transitions. Handover notes retain history; their author can edit/delete their own notes while another caregiver cannot. Manager/assignee permissions and patient scope are checked server-side. Tasks can originate from refill coordination and follow-up.
 
@@ -272,7 +279,7 @@ Telegram linking proves private chat ownership through an expiring challenge and
 
 ### C2 — Reminders and dose recording
 
-**Owner:** Sahir; Module 2. **Primary code:** `DoseBoard.jsx`, `doses.js`, `doseReminders.js`, `server/dose-worker.js`.
+**Owner:** Sahir; Module 2. **Primary code:** `client/src/features/doses/`, `doses.js`, `doseReminders.js`, `server/dose-worker.js`.
 
 C2 uses persisted A2 occurrences. Users record taken/skipped, snooze a reminder, and make reasoned corrections with immutable action history and revisions. Snooze changes reminder timing, not the prescription schedule. An idempotent replay does not create another dose action or stock deduction.
 
@@ -282,7 +289,7 @@ Controlled behavior is tested. C1 receipt does not prove C2 live delivery; an ac
 
 ### C3 — Unconfirmed-dose follow-up
 
-**Owner:** Sahir; Module 3. **Primary code:** `FollowupBoard.jsx`, `followups.js`, `followup-policy.js`, `followup-worker.js`.
+**Owner:** Sahir; Module 3. **Primary code:** `client/src/features/missed-doses/`, `followups.js`, `followup-policy.js`, `followup-worker.js`.
 
 The owner enables follow-up and chooses a currently authorized caregiver. After the configured delay, eligible unanswered occurrences become overdue-unconfirmed in a separate follow-up record; the underlying C2 dose remains pending. A later snooze defers escalation appropriately. Unique occurrence linkage prevents duplicate escalation. Durable C1 task/notification infrastructure carries the generic caregiver notice.
 
@@ -290,7 +297,7 @@ Authorized actors acknowledge and resolve outcomes such as contacted patient or 
 
 ### C4 — Analytics and visit report
 
-**Owner:** Sahir; Module 3. **Primary code:** `VisitReports.jsx`, `reports.js`, `report-pdf.js`.
+**Owner:** Sahir; Module 3. **Primary code:** `client/src/features/reports/`, `reports.js`, `report-pdf.js`.
 
 Date-filtered analytics derive from recorded occurrences/actions. Taken, skipped, pending and overdue-unconfirmed remain distinct; cancelled events are excluded from relevant totals. The interval is half-open [from,to), with explicit timezone and a saved cutoff. Zero describes the recorded dataset, not perfect adherence.
 
@@ -462,15 +469,18 @@ There is no required invented Step 44. The next work is closing the actual remai
 
 | Evidence | Actual result | Interpretation |
 | --- | --- | --- |
-| Step 43 full candidate verification, 21 November | Build, 187 backend tests and compiled UI passed; zero backend failed/skipped. | Dated local controlled-provider baseline, not current hosted CI. |
+| Step 43 full candidate verification, 21 November | Build, 187 backend tests and compiled UI passed; zero backend failed/skipped. | Historical baseline. |
 | Step 43 connected scenario | 14 checkpoints and 81 HTTP exchanges. | Shared synthetic patient/caregiver/contact integration; not all real providers. |
 | Module 1 scoped verifier | Build, 62 focused API/provider tests, compiled UI and nine-checkpoint actual RxNorm scenario passed. | Technical Module 1 preparation. |
 | Helper/Newman | Sadat 20 requests/30 assertions; Faraaz 23/37; Sahir 41/60; total 84/127, zero failures. | Standalone disposable MongoDB/member-port requests; Telegram disabled. |
 | C1 live Telegram, 21 November | Provider accepted, native received notice, separate app acknowledgement. | Actual technical receipt; no inferred C2/C3/C5 receipt or student pass. |
-| Latest Figma build/UI, 22 November | `npm run build` and `npm run test:ui` passed after final mobile correction. | Current frontend bundle; no new full backend rerun implied. |
-| Latest native visuals | A1/B1 light desktop, B1/C1 dark desktop, C1 light desktop, A1/B1 390px preview; seven saved captures. | Limited screen review, not exhaustive native end-to-end/accessibility. |
-| Step 39 Lighthouse | Mobile performance 92, LCP 3.312s, CLS 0.043; desktop 100, LCP 0.688s, CLS 0.018. | Historical local-loopback page/conditions, not latest UI or public deployment performance. Mobile LCP exceeded illustrative 2.5s target. |
-| Assignment 03 audit | 59 embedded numbered captures match manifests: 19/16/24. | Historical report evidence; not a new faculty quota. |
+| Latest complete local verification, 22 November | `npm run verify`: production build, 190 backend tests (0 failures/skips), compiled UI integration passed. | Current recorded result for the gzip/accessibility repair snapshot; no hosted CI on this dirty snapshot. |
+| Latest mobile/desktop performance, 22 November | Mobile performance 97; two LCP readings 2.564/2.561s, CLS 0.0363. Desktop performance 100, LCP 0.572s, CLS 0.0214. JS transfer 396,956 -> 112,205 bytes. | Local authenticated synthetic A1, emulated Lighthouse. Mobile illustrative 2.5s target slightly missed; not physical-device or hosted evidence. |
+| Native Chrome, 22 November | Accessibility tree showed synthetic prescription workspace in an already-loaded `127.0.0.1:1212` tab. | Follow-up socket probes found 1212/27028 offline. Stale tab only; no screenshot, Console/Network, or live route interaction is claimed. |
+| Latest native visuals | Earlier Figma-era captures: A1/B1 light desktop, B1/C1 dark desktop, C1 light desktop, A1/B1 390px preview; seven saved captures. New 22 November isolated Chrome check viewed A1/B1 at 380px and inspected Console/Network. | Earlier captures are historical. New screenshot was viewed but not saved; remaining routes and responsive navigation still need review. |
+| Word report rendering | Word opened to its unlicensed start screen; reports were not opened/exported/rendered. | Existing embedded screenshot counts are historical; current page layout remains unverified. |
+| Step 39 Lighthouse | Mobile performance 92, LCP 3.312s, CLS 0.043; desktop 100, LCP 0.688s, CLS 0.018. | Historical local-loopback measurements, superseded for current comparison by the local-priority results above. |
+| Assignment 03 audit | 59 embedded numbered captures match manifests: Sadat 19, Faraaz 16, Sahir 24. | Historical report evidence; no fresh Word render/page review has been completed. |
 
 Core locations: `docs/evidence/step43/{summary,validation}.json`, `docs/evidence/module1-readiness`, `docs/evidence/module1-telegram`, `docs/evidence/figma-module1-ui/verification.json`, `docs/evidence/step39` and the earlier feature-specific evidence. Native captures and provider observations are not interchangeable with automated test results.
 
@@ -531,6 +541,8 @@ Other standalone member servers, each in a separately initialized terminal:
 Open `http://127.0.0.1:1499`, `:1205` or `:1212`. Use the same hostname consistently because cookies/origins matter. The helper creates database names `assignment03_device_1499`, `assignment03_device_1205`, `assignment03_device_1212`. Different ports mean different patient databases under this helper. For a connected team demo choose one port/database and use separate owner/caregiver/contact sessions on that same origin.
 
 At the latest UI task, the persistent project at `http://127.0.0.1:1212` was opened and displayed sign-in; that observation is not a guarantee processes remain alive after shutdown. `/api/health` should report connected before a demo. MongoDB health alone does not prove workers are running.
+
+**Current check supersedes that historical note:** on 22 November the app and database listeners were absent on 1212 and 27028. Start MongoDB and the desired member service using the commands above before treating browser content as current. The isolated audit environment also requires an available MongoDB 7.0.24 test binary.
 
 Optional synthetic seed against the selected running origin:
 
@@ -644,15 +656,17 @@ A local ZIP/checksum is not an off-device restore. Copy, verify, extract and run
 - [ ] Each explains React → HTTP → Express → MongoDB, validation, source integration and worker behavior.
 - [ ] Each performs actual frontend/backend/schema practice or assessed changes and runs affected checks; reference answer patches are not personal evidence.
 - [ ] Record real evaluator observations, dates, screenshots/video and student commits/Jira links in the assessment sheets. Module 1's human sheet begins NOT_RUN; Step 42/43 also records unperformed final assessments.
-- [ ] Confirm C5's assessed role and any faculty-added functions.
+- [ ] C5 assessment is deferred by the user; preserve its existing code and ownership. Revisit only when the user wants C5 assessment work.
 
 ### Priority 2 — Live integration evidence
 
 - [x] C1 actual Telegram notice receipt plus separate app acknowledgement technically verified.
 - [ ] Demonstrate Sadat's successful live A4 pharmacy search/selection/collection-task scenario and its failure alternative.
 - [ ] Demonstrate Faraaz's own RxNorm/openFDA requests, applicability decision, saved source and outage/manual fallback, despite existing dated technical results.
+- [ ] Latest isolated native check reached the B1 cabinet view and fresh RxNorm search returned 50 candidates (200); this is technical evidence, not Faraaz's personal demonstration or a clinical match decision.
+- [ ] Latest live Overpass pharmacy/hospital calls returned 503; retry the A4/hospital scenario when upstream service is available and retain outage behavior meanwhile.
 - [ ] If claiming working live C2 reminders, verify actual consenting recipient receipt, separate action/acknowledgement, expiry and restart behavior.
-- [ ] If claiming live C3/C5 alerts, run scoped synthetic tests with explicit consent, actual recipient receipt, cancellation/revocation and safe evidence. Do not assume the C1 test validates them.
+- [ ] If claiming live C3 alerts, run scoped synthetic tests with explicit consent, actual recipient receipt, cancellation/revocation and safe evidence. Do not assume the C1 test validates C3. C5 is deferred for now.
 - [ ] Verify the required live hospital lookup and clearly retain simulated provider status. Do not test by contacting actual emergency providers.
 
 ### Priority 3 — Exact source review, publication and CI
@@ -667,13 +681,14 @@ Historical GitHub position from the 21 November audit: main was `21f5053eb6f2111
 
 ### Priority 4 — Deployment decision and operation
 
-- [ ] Faculty confirms public deployment requirement or explicitly approves local demonstration.
-- [ ] If public hosting is required, provision/configure a transaction-capable MongoDB replica set privately, exact allowed origin, HTTPS and the reviewed source build.
+- [ ] Finish and verify the complete local application first, as directed by the user.
+- [ ] After local completion, prepare the deployment for Vercel as requested; no deployment has been authorized/performed in this phase.
+- [ ] Determine the compatible backend, transaction-capable MongoDB replica set and worker hosting topology for the Vercel frontend. A static frontend by itself does not host the Express API, MongoDB or durable workers.
 - [ ] Establish reliable separate worker operation. A static frontend or sleeping web service is insufficient evidence of scheduled delivery.
 - [ ] Verify deployed authentication, CRUD, persistence, health, restarts, all required worker paths and external provider behavior.
-- [ ] Recheck current host terms before committing to a cost/availability claim. No cloud DB or paid always-on arrangement is established here.
+- [ ] Recheck current Vercel/service terms before deployment. No cloud DB or paid always-on arrangement is established here.
 
-Render was prepared as one candidate because same-origin Express/Vite fits the app. The dated hosting analysis identified web sleep/ephemeral storage and no free always-on worker arrangement. These are historical planning facts; current prices/terms must be checked before deployment. No billing commitment is authorized by this handoff.
+Earlier Render preparation is historical and is not the user's current deployment choice. Vercel deployment is explicitly deferred until local completion. No billing commitment is authorized by this handoff.
 
 ### Priority 5 — Interface, device and documentation completion
 
@@ -681,13 +696,13 @@ Render was prepared as one candidate because same-origin Express/Vite fits the a
 - [ ] Complete native success/error/empty/permission flows, keyboard/focus/accessibility and physical-device checks across required screens.
 - [ ] Measure performance of the new UI; retain earlier scores as historical and address material mobile delays.
 - [ ] Confirm whether faculty needs fresh current-UI or Telegram receipt screenshots; capture safe views where required.
-- [ ] Update report/addendum and screenshot references with actual later Telegram/UI/revision evidence. Keep older observed claims dated.
+- [ ] Update reports using the two user-supplied templates; refresh screenshot references only from genuine current evidence and keep older observations dated.
 - [ ] Record genuine user/usability feedback if faculty requires it; none is established by the feasibility proposal.
 
 ### Priority 6 — Final logistics and package
 
-- [ ] Obtain actual deadline/timezone, portal, rubric, file formats/naming and report-template requirements.
-- [ ] Confirm whether the prepared PDF/Markdown is accepted or a new final-project Word report is required.
+- [ ] Confirm submission portal, rubric, and required file types/naming when those become relevant. The user has said not to spend effort on the deadline and has already supplied two templates.
+- [ ] Use the supplied templates as report structure; do not copy their sample claims into MediMate's report.
 - [ ] Build one consistent current submission export, verify source/evidence/collections/lockfiles, checksum and off-device restore.
 - [ ] Upload through the confirmed channel and record the actual receipt/time/link.
 
@@ -782,12 +797,12 @@ EducationalAssistant.jsx
 EmergencyInbox.jsx
 FollowupBoard.jsx
 IngredientReview.jsx
-InventoryBoard.jsx
+features/stock/
 MedicineCabinet.jsx
 MedicineInformation.jsx
-PharmacyCoordination.jsx
-PrescriptionReview.jsx
-ScheduleBuilder.jsx
+features/pharmacies/
+features/prescriptions/
+features/schedules/
 SosBoard.jsx
 TaskBoard.jsx
 ValidatedForm.jsx
@@ -1196,8 +1211,10 @@ STEP_43_SUBMISSION_CHECKLIST.md
 
 ### 23.6 Documentation snapshot metadata
 
-- Local branch observed: `feature/figma-module1-ui`.
-- HEAD observed: `5a920e455a4d7651cc515d34a30206bedad4c49c`; the checkout includes substantial uncommitted/untracked work, so this SHA alone does not identify the complete delivered source.
+- Historical source inventory observed branch: `feature/figma-module1-ui`, HEAD `5a920e455a4d7651cc515d34a30206bedad4c49c`. That older inventory remains as a historical snapshot.
+- Current verification on 22 November 2026 observed branch `feature/complete-project-review`, base HEAD `66313891c3805fef84a81ec4c19c3ea9e9aa6692`, with local uncommitted changes; HEAD alone does not identify the complete working tree.
+- Latest recorded `npm run verify`: build passed, 190 backend tests passed (0 failures/skips), compiled UI integration passed. The app/database were not running on ports 1212/27028 during the follow-up PC check; isolated MongoDB download was blocked by unavailable DNS.
+- User direction: complete locally first, then Vercel; defer C5; deadline need not be pursued; use the two supplied report samples as templates.
 - Literal route declarations indexed: 127.
 - Assembly date: 22 November 2026, Asia/Dhaka.
 - This handoff contains no private environment contents, bot token, session cookie or one-time linking code.

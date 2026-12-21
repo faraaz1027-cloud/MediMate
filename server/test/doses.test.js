@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import mongoose from "mongoose";
-import { createV1 } from "../v1/app.js";
-import { db } from "../v1/store.js";
-import { createDoseWorker } from "../v1/doseReminders.js";
-import { TelegramError } from "../v1/telegram.js";
+import { createApi } from "../core/api.js";
+import { db } from "../core/database.js";
+import { createDoseWorker } from "../features/doses/reminders.js";
+import { TelegramError } from "../core/telegram.js";
 import {
   seedDoseSchedule,
   expectStatus as ok,
@@ -42,7 +42,7 @@ test(
     let worker = createDoseWorker({ db, telegram, now });
     async function start() {
       const app = express();
-      app.use("/api/v1", createV1({ db, telegram, now }));
+      app.use("/api/v1", createApi({ db, telegram, now }));
       server = app.listen(0, "127.0.0.1");
       await new Promise((r) => server.once("listening", r));
       base = `http://127.0.0.1:${server.address().port}/api/v1`;
@@ -634,7 +634,7 @@ test(
         await disable(ctx);
         const crash = await freshReminderPatient("C2 interrupted fixture");
         await worker.queueDue();
-        const j = await db.one("DoseReminderJob", {
+        const j = await db.findOne("DoseReminderJob", {
           occurrenceId: crash.dose.id,
         });
         await db.update(

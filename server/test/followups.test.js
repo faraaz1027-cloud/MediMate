@@ -4,10 +4,10 @@ import { randomUUID } from "node:crypto";
 import {execFileSync} from "node:child_process";
 import express from "express";
 import mongoose from "mongoose";
-import { createV1 } from "../v1/app.js";
-import { createRxNorm } from "../v1/rxnorm.js";
-import {createFollowupWorker} from "../v1/followup-worker.js";
-import { db } from "../v1/store.js";
+import { createApi } from "../core/api.js";
+import { createRxNorm } from "../features/cabinet/rxnorm.js";
+import {createMissedDoseWorker} from "../features/missed-doses/find-missed-doses.js";
+import { db } from "../core/database.js";
 import { expectStatus as ok, syntheticPassword, seedDoseSchedule } from "../../verification/step27/fixture.mjs";
 
 test("Step 34 overdue-unconfirmed follow-up and caregiver escalation",{timeout:90000},async t => {
@@ -22,7 +22,7 @@ test("Step 34 overdue-unconfirmed follow-up and caregiver escalation",{timeout:9
     const ids = product === "2" ? ["161","1886"] : product === "3" ? ["5640"] : product === "4" ? [] : ["161"];
     return Response.json({relatedGroup:{rxcui:product,conceptGroup:[{tty:"IN",conceptProperties:ids.map(rxcui => ({rxcui,name:rxcui === "161" ? "acetaminophen" : rxcui === "1886" ? "caffeine" : "ibuprofen",tty:"IN",suppress:"N"}))}]}});
   }});
-  const app = express(); app.use("/api/v1",createV1({db,rxnorm:source,telegram,now:()=>new Date(clock)}));
+  const app = express(); app.use("/api/v1",createApi({db,rxnorm:source,telegram,now:()=>new Date(clock)}));
   const server = app.listen(0,"127.0.0.1"); await new Promise(r => server.once("listening",r));
   t.after(async () => {await new Promise(r => server.close(r)); await mongoose.connection.dropDatabase(); await mongoose.disconnect();});
   const base = `http://127.0.0.1:${server.address().port}/api/v1`;
@@ -36,7 +36,7 @@ test("Step 34 overdue-unconfirmed follow-up and caregiver escalation",{timeout:9
   const caregiver=client(), person=await register(caregiver);
   const grant=ok(await owner.call("POST",p+"/access-grants",{userId:person.user.id,permissions:["dose.read","dose.record","task.read","task.write"]}),201);
   await db.insert("ChannelLink",{userId:person.user.id,chatId:"synthetic",telegramUserId:"synthetic",consentedAt:clock,revokedAt:null});
-  const seed=await seedDoseSchedule(owner,p,clock), worker=()=>createFollowupWorker({db,telegram,now:()=>new Date(clock)});
+  const seed=await seedDoseSchedule(owner,p,clock), worker=()=>createMissedDoseWorker({db,telegram,now:()=>new Date(clock)});
   let pref,first;
   const list=async(who=owner)=>ok(await who.call("GET",p+"/followups")).followups;
   await t.test("owner consent and eligible caregiver required; default off",async()=>{
@@ -51,11 +51,30 @@ test("Step 34 overdue-unconfirmed follow-up and caregiver escalation",{timeout:9
     clock=new Date(seed.start.getTime()+10*60000);
     await Promise.all([worker().queueDue(),worker().queueDue()]);await worker().queueDue();
     const rows=await list();assert.equal(rows.length,1);first=rows[0];assert.equal(first.status,"overdue-unconfirmed");
-    assert.equal((await db.one("DoseOccurrence",{_id:first.occurrenceId})).state,"pending");
+    assert.equal((await db.findOne("DoseOccurrence",{_id:first.occurrenceId})).state,"pending");
     assert.equal(await db.count("Task",{followupId:first.id}),1);assert.equal(await db.count("NotificationJob",{taskId:first.taskId}),1);
     await worker().deliverOne();assert.equal(sends,1);await worker().deliverOne();assert.equal(sends,1);
     const detail=ok(await caregiver.call("GET",p+"/followups/"+first.id));assert.equal(detail.notices[0].status,"sent");assert.equal(detail.attempts.length,1);assert.ok(!detail.acknowledgedAt);
     assert.equal(detail.medicineText,"Synthetic C2 medicine");
+  });
+  await t.test("missed doses and their tasks carry the medicine, but only for people who may see doses",async()=>{
+    const open=ok(await owner.call("GET",p+"/followups?status=open")).followups;
+    assert.equal(open.length,1);assert.equal(open[0].medicineText,"Synthetic C2 medicine");
+    assert.equal(ok(await owner.call("GET",p+"/followups?status=resolved")).followups.length,0);
+    ok(await owner.call("GET",p+"/followups?status=unknown"),400);ok(await owner.call("GET",p+"/followups?other=1"),400);
+    assert.equal(ok(await owner.call("GET",p+"/followups?cursor="+first.id)).followups.length,0);
+    const manual=ok(await owner.call("POST",p+"/tasks",{title:"Synthetic manual task",assigneeUserId:user.user.id,type:"general"}),201);
+    const automatic=ok(await caregiver.call("GET",p+"/tasks?source=missed-dose&status=active"));
+    assert.equal(automatic.length,1);assert.equal(automatic[0].missedDose.medicineText,"Synthetic C2 medicine");
+    assert.equal(automatic[0].missedDose.dueAtUTC,first.dueAtUTC);assert.equal(automatic[0].assigneeName,"Synthetic B3 user");
+    const byPeople=ok(await owner.call("GET",p+"/tasks?source=person&status=active"));
+    assert.deepEqual(byPeople.map(x=>x.id),[manual.id]);assert.equal(byPeople[0].missedDose,null);
+    ok(await owner.call("GET",p+"/tasks?source=unknown"),400);
+    const helper=client(),helperUser=await register(helper);
+    ok(await owner.call("POST",p+"/access-grants",{userId:helperUser.user.id,permissions:["task.read"]}),201);
+    const limited=ok(await helper.call("GET",p+"/tasks?source=missed-dose"));assert.equal(limited.length,1);
+    assert.equal(limited[0].missedDose,null);assert.ok(!JSON.stringify(limited).includes("Synthetic C2 medicine"));
+    await db.remove("NotificationJob",{taskId:manual.id});await db.remove("Task",{_id:manual.id});
   });
   await t.test("assigned acknowledgement, outcome and replay never infer skipped",async()=>{
     ok(await stranger.call("GET",p+"/followups/"+first.id),404);
@@ -63,8 +82,8 @@ test("Step 34 overdue-unconfirmed follow-up and caregiver escalation",{timeout:9
     const key=randomUUID(),body={expectedRevision:first.revision};
     const ack=ok(await caregiver.call("POST",path+"/acknowledge",body,key));assert.equal(ack.status,"acknowledged");assert.equal(ok(await caregiver.call("POST",path+"/acknowledge",body,key)).revision,ack.revision);
     const done=ok(await caregiver.call("POST",path+"/resolve",{expectedRevision:ack.revision,outcome:"unable_to_contact",note:"Synthetic follow-up"}));assert.equal(done.status,"resolved");
-    assert.equal((await db.one("DoseOccurrence",{_id:first.occurrenceId})).state,"pending");
-    assert.equal((await db.one("Task",{_id:first.taskId})).status,"completed");
+    assert.equal((await db.findOne("DoseOccurrence",{_id:first.occurrenceId})).state,"pending");
+    assert.equal((await db.findOne("Task",{_id:first.taskId})).status,"completed");
     await db.update("AccessGrant",{_id:grant.id},{permissions:["dose.read","dose.record"]});
     ok(await caregiver.call("POST",path+"/acknowledge",body,key),403);
     await db.update("AccessGrant",{_id:grant.id},{permissions:["dose.read","dose.record","task.read","task.write"]});
@@ -79,7 +98,7 @@ test("Step 34 overdue-unconfirmed follow-up and caregiver escalation",{timeout:9
   await t.test("revocation suppresses queued delivery and denies follow-up access",async()=>{
     await db.update("AccessGrant",{_id:grant.id},{revokedAt:clock});await worker().deliverOne();assert.equal(sends,1);
     const second=(await list()).find(x=>x.id!==first.id);
-    assert.equal((await db.one("NotificationJob",{taskId:second.taskId})).status,"suppressed");
+    assert.equal((await db.findOne("NotificationJob",{taskId:second.taskId})).status,"suppressed");
     ok(await caregiver.call("GET",p+"/followups/"+second.id),404);
     clock=new Date(seed.start.getTime()+30*60000);await worker().queueDue();assert.equal((await list()).length,2);
     await db.update("AccessGrant",{_id:grant.id},{revokedAt:null});
@@ -95,14 +114,14 @@ test("Step 34 overdue-unconfirmed follow-up and caregiver escalation",{timeout:9
     pref=ok(await owner.call("PUT",p+"/followup-settings",{expectedRevision:pref.revision,enabled:false,delayMinutes:10,caregiverUserId:person.user.id}));
     await worker().deliverOne();assert.equal(sends,1);
     pref=ok(await owner.call("PUT",p+"/followup-settings",{expectedRevision:pref.revision,enabled:true,delayMinutes:10,caregiverUserId:person.user.id,consent:true}));
-    clock=new Date(seed.start.getTime()+50*60000);const disabled=createFollowupWorker({db,telegram:{enabled:false},now:()=>new Date(clock)});await disabled.queueDue();
-    const jobs=await db.list("NotificationJob",{status:"disabled"},10);assert.ok(jobs.length);assert.equal(jobs[0].attemptCount,0);assert.equal(sends,1);
+    clock=new Date(seed.start.getTime()+50*60000);const disabled=createMissedDoseWorker({db,telegram:{enabled:false},now:()=>new Date(clock)});await disabled.queueDue();
+    const jobs=await db.findMany("NotificationJob",{status:"disabled"},10);assert.ok(jobs.length);assert.equal(jobs[0].attemptCount,0);assert.equal(sends,1);
   });
   await t.test("actual worker process restart preserves existing rows with settings disabled",async()=>{
     pref=ok(await owner.call("PUT",p+"/followup-settings",{expectedRevision:pref.revision,enabled:false,delayMinutes:10,caregiverUserId:person.user.id}));
     const count=await db.count("DoseFollowup",{}),uri=new URL(process.env.MONGODB_TEST_URI);uri.pathname="/"+mongoose.connection.name;
-    const output=execFileSync(process.execPath,["server/followup-worker.js","--once"],{encoding:"utf8",timeout:20000,env:{...process.env,MONGODB_URI:uri.href,TELEGRAM_BOT_TOKEN:"",TELEGRAM_BOT_USERNAME:""}});
+    const output=execFileSync(process.execPath,["server/workers/missed-doses.js","--once"],{encoding:"utf8",timeout:20000,env:{...process.env,MONGODB_URI:uri.href,TELEGRAM_BOT_TOKEN:"",TELEGRAM_BOT_USERNAME:""}});
     assert.ok(output.includes('"telegramConfigured":false'));assert.equal(await db.count("DoseFollowup",{}),count);
-    assert.equal((await db.one("DoseOccurrence",{_id:first.occurrenceId})).state,"pending");
+    assert.equal((await db.findOne("DoseOccurrence",{_id:first.occurrenceId})).state,"pending");
   });
 });

@@ -1,0 +1,284 @@
+/* Layouts for Today, Care team and Reports (C1 to C4). Owner: Sahir. */
+
+/* --- C2 Doses --- */
+.day-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 28px;
+}
+
+.day-picker {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.day-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
+
+.dose-list {
+  margin: 0;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  list-style: none;
+}
+
+.dose-row {
+  display: grid;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.dose-row + .dose-row {
+  border-top: 1px solid var(--line);
+}
+
+.dose-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+}
+
+.dose-clock {
+  flex: 0 0 78px;
+}
+
+.dose-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+/* What happened to a dose, in line with the name above it. */
+.dose-details {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-left: 92px;
+  padding: 4px 0 8px;
+}
+
+.dose-details > .form {
+  width: min(100%, 420px);
+}
+
+.choices {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+/* --- C3 Missed doses --- */
+.form-below-line {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+/* --- Account --- */
+.code {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--page);
+  font-size: var(--size-caption);
+  overflow-wrap: anywhere;
+}
+
+/* --- C1 Tasks --- */
+.toolbar-middle {
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.note-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.keep-lines {
+  white-space: pre-line;
+}
+
+/* A line with a dot for each thing that happened. */
+.timeline {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 0 0 16px 24px;
+  overflow-wrap: anywhere;
+}
+
+.timeline li::before {
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--blue);
+  content: "";
+}
+
+.timeline li:not(:last-child)::after {
+  position: absolute;
+  top: 21px;
+  bottom: -3px;
+  left: 4px;
+  width: 2px;
+  background: var(--line);
+  content: "";
+}
+
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+
+/* --- C4 Reports --- */
+.date-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 40px;
+}
+
+.date-range > .field {
+  flex: 0 1 auto;
+}
+
+.report-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.report-viewer {
+  grid-column: 1 / -1;
+}
+
+.report-viewer iframe {
+  width: 100%;
+  height: min(80vh, 900px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--page);
+}
+
+.dose-chart {
+  display: grid;
+  gap: 12px;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 12px;
+}
+
+.bar strong {
+  text-align: right;
+}
+
+.bar-track {
+  height: 20px;
+  border-radius: 6px;
+  background: var(--page);
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+}
+
+.bar-taken .bar-fill {
+  background: var(--green);
+}
+
+.bar-skipped .bar-fill {
+  background: var(--red);
+}
+
+.bar-overdueUnconfirmed .bar-fill {
+  background: var(--amber);
+}
+
+.bar-pending .bar-fill {
+  background: var(--control);
+}
+
+/* --- Smaller screens --- */
+@media (max-width: 900px) {
+  .report-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 800px) {
+  .dose-list {
+    padding: 0 14px;
+  }
+
+  /* Time and name first, then the status, then the buttons over the width. */
+  .dose-line {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .dose-line .row-text {
+    flex: 1 1 150px;
+  }
+
+  .dose-clock {
+    flex-basis: 70px;
+  }
+
+  .dose-buttons {
+    flex: 1;
+    order: 1;
+  }
+
+  .dose-buttons .button {
+    flex: 1;
+    padding-inline: 10px;
+  }
+
+  .dose-line .more-menu {
+    order: 2;
+  }
+
+  .dose-toggle {
+    margin-left: auto;
+  }
+
+  /* The opened missed dose comes first, above the long list. */
+  .pick-and-check > .card[aria-label="Missed dose"] {
+    order: -1;
+  }
+
+  .dose-details {
+    margin-left: 0;
+  }
+}

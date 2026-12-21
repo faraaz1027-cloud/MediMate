@@ -4,9 +4,9 @@ import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import express from "express";
 import mongoose from "mongoose";
-import { createV1 } from "../v1/app.js";
-import { db } from "../v1/store.js";
-import { createTelegram } from "../v1/telegram.js";
+import { createApi } from "../core/api.js";
+import { db } from "../core/database.js";
+import { createTelegram } from "../core/telegram.js";
 import {
   seedDoseSchedule,
   expectStatus as ok,
@@ -26,7 +26,7 @@ test(
       app = express();
     app.use(
       "/api/v1",
-      createV1({
+      createApi({
         db,
         telegram: createTelegram({ token: "", username: "" }),
         now: () => new Date(creationTime),
@@ -86,7 +86,7 @@ test(
     );
     const uri = new URL(process.env.MONGODB_TEST_URI);
     uri.pathname = "/" + dbName;
-    const child = spawn(process.execPath, ["server/dose-worker.js", "--once"], {
+    const child = spawn(process.execPath, ["server/workers/dose-reminders.js", "--once"], {
       cwd: new URL("../../", import.meta.url),
       env: {
         ...process.env,
@@ -109,7 +109,7 @@ test(
     });
     assert.equal(code, 0, output);
     assert.ok(output.includes('"telegramConfigured":false'));
-    const jobs = await db.list(
+    const jobs = await db.findMany(
       "DoseReminderJob",
       { occurrenceId: seed.occurrences[0].id },
       10,
@@ -118,11 +118,11 @@ test(
     assert.equal(jobs[0].status, "disabled");
     assert.equal(jobs[0].attemptCount, 0);
     assert.equal(
-      (await db.one("DoseOccurrence", { _id: seed.occurrences[0].id })).state,
+      (await db.findOne("DoseOccurrence", { _id: seed.occurrences[0].id })).state,
       "pending",
     );
     assert.ok(
-      (await db.one("WorkerState", { name: "dose-reminders" })).lastActiveAt,
+      (await db.findOne("WorkerState", { name: "dose-reminders" })).lastActiveAt,
     );
   },
 );

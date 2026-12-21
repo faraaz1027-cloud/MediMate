@@ -93,7 +93,7 @@ InstructionInput requires medicineText (1–200 chars), instructionsText (1–20
 
 | Route | Permission | Request | Success |
 |---|---|---|---|
-| GET /medicine-search | cabinet.read | q (2–100 chars),cursor?,limit? (1–50) | 200 {candidates:[{externalId,displayName,termType,sourceUrl}],provider,retrievedAt}; meta total/nextCursor; no supported match is an empty list |
+| GET /medicine-search | cabinet.read | q (2–100 chars),form? (tablet/capsule/liquid/suppository),type? (generic/brand),cursor?,limit? (1–50) | 200 {candidates:[{externalId,displayName,termType,sourceUrl}],provider,retrievedAt}; meta total (after filters)/totalBeforeFilters/nextCursor; no supported match is an empty list |
 | GET /medicine-search/{externalId} | cabinet.read | Numeric RxCUI | 200 resolved active SCD/SBD candidate with retrieval/source fields |
 | POST /cabinet-items | cabinet.write | Manual: {displayName,entryType:manual,strengthText?,form?}; external: {entryType:external,externalId,reviewed:true,strengthText?,form?} | 201 item + initial revision; external source is resolved and saved by the server |
 | GET /cabinet-items | cabinet.read | q?,entryType?,status:active(default)/archived/all,cursor?,limit? | 200 list CabinetItem |
@@ -151,7 +151,8 @@ B3 ingredient-review routes above are implemented in Step 32. Their result categ
 | GET /cabinet-items/{id}/ingredient-candidates | cabinet.read | None | 200 cabinetItem, resolved product, complete ingredients, sourceUrl, retrievedAt, contentHash, confirmationRevision; 422 unavailable identity/ingredients, 503 source outage |
 | GET /cabinet-items/{id}/ingredient-confirmation | cabinet.read | None | 200 {confirmation:null/object,itemChanged} |
 | PUT /cabinet-items/{id}/ingredient-confirmation | cabinet.write | {expectedRevision:int/null,expectedCabinetRevision:int,expectedContentHash,reviewed:true} | 200 saved confirmation; 409 stale facts/revisions |
-| GET /ingredient-reviews | cabinet.read | before?:reviewId | 200 {reviews:[up to 20],next:null/id} |
+| GET /ingredient-reviews | cabinet.read | before? or cursor?:reviewId, result?, or view=recent | 200 {reviews:[up to 20 summaries: id,result,medicineNames,createdAt,acknowledgedAt],next:null/id}; view=recent gives the newest check of each group of medicines, at most 3 |
+| GET /medicine-facts | cabinet.read | None | 200 active medicines: {id,displayName,strengthText,form,hasIngredientSource,ingredients:names/null,hasLabel}; used by B3 and B4 |
 
 Comparisons and acknowledgements require UUID Idempotency-Key and CSRF. Acknowledgement notes allow 0–2000 characters; a review can be acknowledged once. Comparison IDs must be distinct. Ingredient identity evidence and label passages are frozen separately; missing/outdated confirmations force insufficient_information. GET review adds itemsChanged without rewriting the historical result. Evidence over 1 MiB is rejected rather than truncated.
 
@@ -161,9 +162,11 @@ Comparisons and acknowledgements require UUID Idempotency-Key and CSRF. Acknowle
 
 | Route | Permission | Request | Success |
 |---|---|---|---|
-| POST /educational-answers | cabinet.write | {cabinetItemId,question:1–2000 chars} | 201 {id}; replay 200 {id} |
-| GET /educational-answers | cabinet.read | before?:answerId | 200 {answers:[up to 20],next:null/id}; deleted records excluded |
-| GET /educational-answers/{id} | cabinet.read | None | 200 saved question/outcome/reason/citations/revision/itemChanged; deleted 404 |
+| POST /educational-answers | cabinet.write | {question:1–500 chars, medicineIds:[0–20 IDs] or cabinetItemId, previousAnswerId?} | 201 {id}; replay 200 {id}; a repeated AI question returns the saved id; 429 after 5 AI questions in a minute |
+| GET /educational-answers | cabinet.read | before? or cursor?:answerId, q?, medicineId? | 200 {answers:[up to 20 summaries: id,question,medicineName,outcome,createdAt],next:null/id}; deleted records excluded |
+| GET /educational-answers/{id} | cabinet.read | None | 200 saved question/answerText/generalText/isPersonal/previousAnswerId/answeredBy (ai, app or label)/warning/aiProblem/outcome/reason/citations/revision/itemChanged; deleted 404 |
+| GET /ask-settings | cabinet.read | None | 200 {isAiConnected,isAllowed,revision,answersLeft,dailyLimit} |
+| PUT /ask-settings | cabinet.write, owner only | {isAllowed,expectedRevision} | 200 saved settings; caregiver 403 |
 | PATCH /educational-answers/{id}/feedback | cabinet.write | {expectedRevision,rating:helpful/unhelpful,comment?:0–2000 chars} | 200 {id}; stale revision 409 |
 | DELETE /educational-answers/{id} | cabinet.write | {expectedRevision} | 200 {id,deleted:true}; clears question/citations/feedback payloads, preserves minimal deletion audit |
 
@@ -176,7 +179,7 @@ Writes require CSRF and UUID Idempotency-Key. Receipts retain IDs only. Outcomes
 |---|---|---|---|
 | POST /tasks | task.write | {title,description?,assigneeUserId,type,dueAtUTC?,handoverNote?} | 201 Task; notification queued separately |
 | GET /task-assignees | task.write | None | 200 current owner/caregiver IDs and names; assignees need task.read AND task.write |
-| GET /tasks | task.read | status?,assigneeUserId? (ID or me),cursor?,limit? | 200 list Task |
+| GET /tasks | task.read | status? (also active = open or accepted),assigneeUserId? (ID or me),source? (person or missed-dose),cursor?,limit? | 200 list Task with assigneeName; missedDose {medicineText,dueAtUTC} only with dose.read |
 | GET /tasks/{id} | task.read | None | 200 Task |
 | PATCH /tasks/{id} | task.write | {expectedRevision,title?,description?,assigneeUserId?,dueAtUTC?}; empty description/null due date clears | 200 Task; active grant required; creator/owner edits active tasks; reassign starts new generation |
 | POST /tasks/{id}/transitions | task.write | {expectedRevision,action:accept/complete/reopen} | 200 Task; only valid lifecycle transitions |
@@ -205,7 +208,7 @@ Owner may transition assigned tasks; a caregiver needs task.write and must be th
 | POST /doses/{id}/actions | dose.record | {expectedRevision,action:taken/skipped,clientRequestId,effectiveAt?} | 200 {dose,actionId,stockSyncStatus:not_implemented} |
 | POST /doses/{id}/snoozes | dose.record | {expectedRevision,minutes:10,clientRequestId} | 200 {dose,actionId,stockSyncStatus:not_implemented}; reminderDueAtUTC changes, dueAtUTC unchanged |
 | POST /doses/{id}/corrections | dose.record | {expectedRevision,newState:pending/taken/skipped,reason,clientRequestId} | 200 {dose,actionId,stockSyncStatus:not_implemented}; prior actions retained |
-| GET /followups | dose.read + owner/assigned active caregiver | status?,before?:id | 200 {followups:[up to 20],next:null/id} |
+| GET /followups | dose.read + owner/assigned active caregiver | status? (also open = not resolved),before?:id (or cursor) | 200 {followups:[up to 20, with medicineText],next:null/id}; meta.nextCursor |
 | GET /followups/{id} | dose.read + owner/assigned active caregiver | None | 200 follow-up, current doseState, notices and attempts |
 | GET /followup-settings | dose.read + owner | None | 200 settings, eligible caregivers, telegramConfigured |
 | PUT /followup-settings | dose.record + owner | {expectedRevision:null/int,enabled,delayMinutes:10–1440,caregiverUserId:null/id,consent:true when enabling} | 200 preference |
@@ -229,6 +232,7 @@ Jobs are pending/processing/sent/failed/unknown/disabled/suppressed/expired. Sen
 | POST /cabinet-items/{id}/stock-transactions | stock.write | {expectedRevision,delta,unit,reason:opening/refill/correction,note?} | 201 ledger entry + resulting balance; expectedRevision compares inventory lock |
 | PUT /cabinet-items/{id}/inventory-settings | stock.write | {expectedRevision,stockUnit,lowStockThreshold} | 200 summary, use null revision before setup |
 | GET /cabinet-items/{id}/stock-reconciliation | stock.read | cursor?,limit? | 200 paginated unresolved deductions |
+| POST /cabinet-items/{id}/stock-reconciliation | stock.write | {doses:[{id,actionRevision}]}, 1 to 20 doses | 200 {markedDoses}. The doses become already_counted, and the count stays the same |
 | POST /cabinet-items/{id}/stock-reconciliation/{doseId} | stock.write | {expectedActionRevision} | 200 current stock status and issue |
 | POST /refill-lists | stock.write | {items:[{cabinetItemId,requestedQuantity?,unit}]} or {fromLowStock:true} | 201 list |
 | GET /refill-lists | stock.read | status?,cursor?,limit? | 200 lists |
@@ -254,43 +258,15 @@ A4 validates the search bounds and sends rounded coordinates and radius to Overp
 | POST /health-notes | report.write | {text:1–2000 chars,recordedAt:UTC} | 201 note; future time rejected |
 | PATCH /health-notes/{id} | report.write | {expectedRevision,text,reason:1–500 chars} | 200 revised note; prior revision retained; stale 409 |
 | POST /report-exports | report.read | {fromUTC,toUTC,displayTimezone} | 201 {id,status:ready}; successful replay 200 |
-| GET /report-exports | report.read | before?:id | 200 {exports:[up to 20 metadata records],next:null/id}; expired metadata marked |
+| GET /report-exports | report.read | before?:id (or cursor) | 200 {exports:[up to 20 metadata records],next:null/id}; expired metadata marked |
 | GET /report-exports/{id} | report.read | None | 200 {id,status,snapshot,generatedAt,expiresAt}; expired 410 |
 | GET /report-exports/{id}/content | report.read | None | 200 private PDF attachment, no-store; expired 410; current access rechecked |
 
 The proposed pending-job 202 contract is refined to bounded synchronous 201 generation. Range is [from,to), positive and at most 366 elapsed days. Cancelled doses are excluded; pending and overdue-unconfirmed are disjoint. Overdue uses current C3 delay (labelled 30-minute default if absent), deferred to a later snooze time, at the saved cutoff. A zero indicates recorded dataset counts only. Snapshots freeze counts, source versions, exact refill quantities, task metadata and health-note text; private domain notes/contact data are excluded. Prescription sources for selected doses may predate the range and are explicitly labelled as context. No arbitrary historical cutoff or adherence score is inferred. Analytics cap: 20,000 occurrences. Export caps: 500 per detail collection, 200 notes, 1,000 detail entries, 1 MiB snapshot, 60 pages, 4 MiB PDF. Oversized data is rejected without partial export. Download expires after 24 hours; expiry does not purge database backups. Unsupported PDF glyphs fail explicitly. Regenerate for later state or note changes.
 
-## C5 Emergency SOS (Step 36 local implementation)
+## C5 Emergency SOS
 
-[Workflow, consent rationale, worker and open evidence](STEP_36_SOS_MODULE3.md). All writes use CSRF/UUID Idempotency-Key. Recipient routes require their own authenticated account; no chart grant is created. Revision guards apply where shown.
-
-| Route | Permission | Request | Success |
-|---|---|---|---|
-| POST /emergency-contacts | owner + sos.manage | {displayName,recipientUserId,contactPhone?} | 201 pending contact/invitation, 24-hour expiry; no owner consent assertion |
-| GET /emergency-contacts | owner + sos.manage | None | 200 contact history; explicit limit 100 |
-| PATCH /emergency-contacts/{id} | owner + sos.manage | {expectedRevision,displayName?,contactPhone?} | 200 contact |
-| POST /emergency-contacts/{id}/revoke | owner + sos.manage | {expectedRevision} | 200 revoked contact/new consent generation |
-| POST /sos-incidents | sos.activate | {confirmed:true,locationStatus:available/denied/unavailable,location?,callbackPhone?} | 201 {id,existing}; successful replay 200; a different key while active returns its existing ID without another alert |
-| GET /sos-incidents | sos.activate OR sos.manage | before?:id | 200 {incidents:[up to 20],next:null/id} |
-| GET /sos-incidents/{id} | sos.activate OR sos.manage | None | 200 incident, jobs/attempts, acknowledgements/events, providerRequests, dispatchConfirmed:false, simulationAvailable, telegramConfigured |
-| POST /sos-incidents/{id}/cancel | sos.manage OR originating activator with sos.activate | {expectedRevision,reason:1–500 chars} | 200 {id,status:cancelled}; pending alert suppression/closure jobs atomic |
-| POST /sos-incidents/{id}/resolve | same as cancellation | {expectedRevision,outcome:1–500 chars} | 200 {id,status:resolved}; outcome is user reported, never provider confirmation |
-| POST /sos-incidents/{id}/provider-requests | owner + sos.manage, development/test only | {providerKey:classroom_demo,providerMode:simulated} | 201 simulated_request_only; duplicate returns existing request; not mounted in production |
-| POST /sos-incidents/{id}/jobs/{jobId}/retry | sos.manage | {expectedRevision} | 200 definitely unsent current job queued; max three attempts; unknown/sent not retried |
-| GET /hospitals | sos.activate OR sos.manage | latitude,longitude,radiusMeters:100–5000 | 200 public source listings/retrieval/limited; 503 source unavailable |
-
-Recipient-account routes (global /api/v1):
-
-| Route | Authorization | Request | Success |
-|---|---|---|---|
-| GET /me/emergency-invitations | authenticated recipient | None | 200 invitations/status and patient display name only; limit 100 |
-| POST /me/emergency-invitations/{id}/respond | same recipient + CSRF/idempotency | {expectedRevision,action:consent/decline/revoke} | 200 {id,status}; pending consent/decline expires at 24 hours |
-| GET /me/sos-incidents | recipient with current bound contact consent | before?:jobId | 200 {incidents:[minimal projection],next:null/id}; no chart fields |
-| POST /me/sos-incidents/{id}/acknowledge | same bound recipient + CSRF/idempotency | {expectedRevision} | 200 {acknowledged:true}; one acknowledgement per incident/contact, 30 minutes or closure, whichever first |
-
-This refines the proposed anonymous recipient-actions token callback into authenticated recipient actions; no raw consent/acknowledgement tokens are issued. A new consent cycle cannot revive an old job/incident share. Existing /me/channel-links and private Telegram challenge routes are available in the recipient inbox, with separate chat ownership proof and consent.
-
-Available location requires finite latitude/longitude, accuracyMeters 0–100000, and a valid capturedAt within five minutes of server time. Otherwise omit location. Coordinates are client reported, not independently verified. Activation never automatically queries hospital listings. Contact snapshot maximum is 20; five new activations per patient per ten minutes yields explicit 429/Retry-After. No consenting contacts still creates an honest incident with no delivery claim. Alert jobs expire at 30 minutes, closure jobs at 24 hours. Suppression/revocation cannot recall already accepted/in-flight messages. Provider simulation sends no external request; verified_partner mode is rejected and no acceptance/dispatch callback exists. No generic route can manufacture a successful delivery or dispatch confirmation.
+Removed on 17 December 2026. Its addresses no longer exist. Saved records stay in the database.
 
 ## Jobs, notification status and external adapters
 GET /jobs/{id} requires the same permission as its originating feature and current patient scope. GET /notifications?subjectType=&subjectId= requires the originating feature's read permission (prescription.read, cabinet.read, dose.read, task.read, or incident access). Return job and attempt states, never raw channel secrets. No generic user route lets clients mark notification accepted, provider confirmed or job succeeded.
@@ -331,4 +307,3 @@ See [implementation and worker policy](STEP_34_DOSE_FOLLOWUPS.md). C3 uses a sep
 C3 detail also includes medicineText from the saved schedule-version source; it does not infer a medicine identity from current cabinet display fields.
 
 ## Step 38 current-role and phone validation audit
-SOS cancel/resolve check the caller is a current SOS manager or the originating activator before returning even a successful stored receipt; losing sos.manage while retaining sos.activate cannot replay another activator's closure. The transactional role check remains for new transitions. Contact/callback phone inputs allow 5–30 characters with at least five digits, a leading digit after at most one leading plus, and supported space/parenthesis/hyphen separators. Malformed plus placement returns 422, matching the dial-link format. No schema or assessed-scope change. See STEP_38_FAILURE_PERMISSION_AUDIT.md and its before/final evidence.

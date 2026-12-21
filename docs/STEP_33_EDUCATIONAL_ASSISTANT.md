@@ -1,5 +1,9 @@
 # Step 33 — B4 source-grounded educational assistant
 
+> **Replaced in December 2026.** B4 now uses Groq for label questions, and its code has
+> moved. See the [B4 guide](guide/B4_ASK.md). This page describes the first version, whose
+> exact-text search is still used when there is no AI answer.
+
 Implemented locally on 21 November 2026. Owner: Faraaz. The agreed educational
 function and ownership remain unchanged. Faraaz must understand, rehearse and be
 able to modify the feature before submitting personal demonstration evidence.

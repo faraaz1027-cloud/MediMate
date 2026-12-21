@@ -1,0 +1,632 @@
+/* Layouts for the Medicines pages (B1 to B4), and the lists that other pages
+   share with them. Owner: Faraaz. */
+
+.stack {
+  display: grid;
+  /* Long names wrap or shorten. They never make the page wider. */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: stretch;
+  gap: 16px;
+  min-width: 0;
+}
+
+.stack > .button,
+.stack > .text-link {
+  justify-self: start;
+}
+
+.narrow {
+  width: 100%;
+  max-width: 720px;
+}
+
+/* Main part on the left, more on the right. See shared/PageColumns.jsx. */
+.page-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  align-items: start;
+  gap: 24px;
+}
+
+/* A text line is easier to read when it is not too long. */
+.readable {
+  max-width: 70ch;
+}
+
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-grid li {
+  gap: 4px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: var(--size-subtitle);
+  line-height: 1.3;
+}
+
+.block {
+  display: block;
+}
+
+/* --- Search boxes and pickers --- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.search-box {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+}
+
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+.search-box input:focus-visible {
+  outline: none;
+}
+
+.search-box:focus-within {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.search-box ::placeholder,
+.question-box ::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: var(--muted);
+}
+
+.picker select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+/* --- Pick on the left, check on the right --- */
+.pick-and-check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
+}
+
+/* The box on the right stays in view while the list scrolls. */
+.pick-and-check > .card {
+  position: sticky;
+  top: 24px;
+}
+
+.choice-list,
+.row-list {
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  list-style: none;
+}
+
+.choice,
+.row-list a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.choice input {
+  margin: 0;
+}
+
+.choice:hover,
+.row-list a:hover {
+  background: var(--page);
+}
+
+.row-list a[aria-current="true"] {
+  background: var(--blue-soft);
+}
+
+.choice:has(input:checked) {
+  background: var(--blue-soft);
+}
+
+.choice-note {
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+/* The name in bold, and its details below in smaller text. */
+.row-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.row-text strong {
+  font-weight: 600;
+}
+
+.row-text > span {
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+.row-list a > .icon,
+.history-list a > .icon {
+  color: var(--muted);
+}
+
+.result-column {
+  flex: 0 0 200px;
+}
+
+/* --- Facts: a name and its value side by side --- */
+.facts {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 10px 12px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: var(--size-caption);
+  line-height: 24px;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+/* --- History. It looks like a plain list, never like a button --- */
+.history-list,
+.plain-list,
+.confirm-list,
+.compare-list,
+.sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-list li {
+  border-bottom: 1px solid var(--line);
+}
+
+.card .history-list li:last-child {
+  border-bottom: 0;
+}
+
+.history-list a,
+.history-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--size-caption);
+  text-align: left;
+  text-decoration: none;
+}
+
+.history-list button > .icon {
+  color: var(--muted);
+}
+
+.history-list button:hover .row-text,
+.history-list a:hover .row-text,
+.history-list a[aria-current="true"] .row-text {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.plain-list {
+  display: grid;
+  gap: 14px;
+}
+
+.plain-list li {
+  display: grid;
+  gap: 2px;
+}
+
+/* --- B2 Label information --- */
+.label-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: start;
+  gap: 24px;
+}
+
+.label-page .pick-and-check {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  gap: 20px;
+}
+
+.label-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  padding: 18px 24px;
+}
+
+.label-name {
+  flex: 1 1 180px;
+}
+
+.label-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 0;
+  font-size: var(--size-caption);
+}
+
+.label-facts dt {
+  color: var(--muted);
+}
+
+.label-facts dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.label-reader {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.label-sections {
+  display: grid;
+  gap: 4px;
+}
+
+.label-sections button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--size-caption);
+  font-weight: 500;
+  text-align: left;
+}
+
+.label-sections button:hover {
+  background: var(--card);
+}
+
+.label-sections button[aria-current="true"] {
+  background: var(--blue-soft);
+  color: var(--blue-text);
+}
+
+.label-sections .is-serious[aria-current="true"] {
+  background: var(--red-soft);
+}
+
+.label-sections .is-serious,
+.label-sections .is-serious[aria-current="true"],
+.section-title.is-serious {
+  color: var(--red-text);
+}
+
+.section-title.is-serious {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+blockquote {
+  max-width: 70ch;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.label-text {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.quote {
+  display: grid;
+  gap: 6px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: var(--page);
+}
+
+.quote strong {
+  font-size: var(--size-caption);
+  font-weight: 500;
+}
+
+/* --- B3 Ingredient check --- */
+.confirm-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.confirm-list .text-link {
+  flex: none;
+}
+
+.compare-list li {
+  display: grid;
+  grid-template-columns: minmax(120px, 2fr) 3fr;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* --- B4 Ask --- */
+.ask-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 32px;
+}
+
+.question {
+  justify-self: end;
+  max-width: 85%;
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--blue-soft);
+  overflow-wrap: anywhere;
+}
+
+.question-box {
+  display: flex;
+  gap: 12px;
+  padding: 8px 8px 8px 18px;
+  border: 1px solid var(--control);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.question-box:focus-within {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.question-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+.question-box input:focus-visible {
+  outline: none;
+}
+
+.sources {
+  padding: 4px 18px;
+  border-radius: 10px;
+  background: var(--page);
+}
+
+.sources li {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 14px 0;
+}
+
+.sources li + li {
+  border-top: 1px solid var(--line);
+}
+
+.sources strong {
+  font-size: var(--size-caption);
+  font-weight: 500;
+}
+
+/* The named parts of an answer. A line separates them. */
+.answer-part {
+  display: grid;
+  gap: 10px;
+}
+
+.answer-part + .answer-part {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.part-title {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--size-caption);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.part-title-label {
+  color: var(--blue-text);
+}
+
+.ask-professional {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--amber-soft);
+}
+
+.ask-professional .part-title {
+  color: var(--amber-text);
+}
+
+.emergency {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--red);
+  border-radius: 10px;
+  background: var(--red-soft);
+}
+
+.emergency .section-title {
+  color: var(--red-text);
+}
+
+.warning-text {
+  margin: 0;
+  color: var(--amber-text);
+}
+
+.answer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.answer-actions {
+  display: flex;
+}
+
+.tick-list {
+  display: grid;
+  gap: 12px;
+}
+
+.fine-print {
+  max-width: 90ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+.fine-print a {
+  color: var(--blue-text);
+}
+
+/* --- Smaller screens: one column --- */
+@media (max-width: 1080px) {
+  .page-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .label-page,
+  .ask-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 800px) {
+  .pick-and-check,
+  .label-page .pick-and-check,
+  .label-reader {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pick-and-check > .card {
+    position: static;
+  }
+
+  .label-sections {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .label-sections button {
+    flex: none;
+    border: 1px solid var(--control);
+    background: var(--card);
+  }
+
+  .result-column {
+    flex: none;
+  }
+
+  .row-list a:has(.result-column) {
+    flex-wrap: wrap;
+  }
+
+  .compare-list li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
