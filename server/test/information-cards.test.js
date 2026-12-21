@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import mongoose from "mongoose";
-import { createV1 } from "../v1/app.js";
-import { db } from "../v1/store.js";
+import { createApi } from "../core/api.js";
+import { db } from "../core/database.js";
 import {
   openFDAFixture,
   fixtureId,
   wrongId,
 } from "../../verification/step26/fixture.mjs";
-import { createRxNorm } from "../v1/rxnorm.js";
+import { createRxNorm } from "../features/cabinet/rxnorm.js";
 
 test(
   "Step 26 sourced card and separate notes, real Express/MongoDB with controlled providers",
@@ -27,7 +27,7 @@ test(
       const app = express();
       app.use(
         "/api/v1",
-        createV1({
+        createApi({
           db,
           openfda: fixture.adapter,
           rxnorm: createRxNorm({
@@ -229,7 +229,7 @@ test(
             .countDocuments({ provider: "openfda" }),
           1,
         );
-        originalSource = await db.one("SourceRecord", { _id: saved.source.id });
+        originalSource = await db.findOne("SourceRecord", { _id: saved.source.id });
         assert.deepEqual(saved.selectedPassages, candidate.passages);
         assert.equal(saved.evidenceRefs[0].sourceRecordId, saved.source.id);
         assert.equal(saved.source.externalId, fixtureId);
@@ -264,7 +264,7 @@ test(
           }),
         );
         assert.deepEqual(
-          await db.one("SourceRecord", { _id: saved.source.id }),
+          await db.findOne("SourceRecord", { _id: saved.source.id }),
           originalSource,
         );
         assert.equal(
@@ -416,7 +416,7 @@ test(
           "Synthetic note <script>not executable</script>",
         );
         assert.deepEqual(
-          await db.one("SourceRecord", { _id: originalSource._id }),
+          await db.findOne("SourceRecord", { _id: originalSource._id }),
           originalSource,
         );
         saved = ok(
@@ -512,8 +512,8 @@ test(
     await t.test(
       "missing source record hides uncited passages without erasing the card",
       async () => {
-        const original = db.one;
-        db.one = async (name, filter, ...args) =>
+        const original = db.findOne;
+        db.findOne = async (name, filter, ...args) =>
           name === "SourceRecord" && filter.provider === "openfda"
             ? null
             : original(name, filter, ...args);
@@ -523,7 +523,7 @@ test(
             "SOURCE_RECORD_UNAVAILABLE",
           );
         } finally {
-          db.one = original;
+          db.findOne = original;
         }
         assert.equal(
           ok(await owner.call("GET", cardPath)).source.id,

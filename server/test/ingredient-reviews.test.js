@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import mongoose from "mongoose";
-import { createV1 } from "../v1/app.js";
-import { createRxNorm } from "../v1/rxnorm.js";
-import { db } from "../v1/store.js";
+import { createApi } from "../core/api.js";
+import { createRxNorm } from "../features/cabinet/rxnorm.js";
+import { db } from "../core/database.js";
 import { expectStatus as ok, syntheticPassword } from "../../verification/step27/fixture.mjs";
 
 test("Step 32 ingredient identity, combinations, incomplete evidence, immutable reviews and access",{timeout:90000},async t => {
@@ -18,7 +18,7 @@ test("Step 32 ingredient identity, combinations, incomplete evidence, immutable 
     const ids = product === "2" ? ["161","1886"] : product === "3" ? ["5640"] : product === "4" ? [] : ["161"];
     return Response.json({relatedGroup:{rxcui:product,conceptGroup:[{tty:"IN",conceptProperties:ids.map(rxcui => ({rxcui,name:rxcui === "161" ? "acetaminophen" : rxcui === "1886" ? "caffeine" : "ibuprofen",tty:"IN",suppress:"N"}))}]}});
   }});
-  const app = express(); app.use("/api/v1",createV1({db,rxnorm:source,telegram:{enabled:false}}));
+  const app = express(); app.use("/api/v1",createApi({db,rxnorm:source,telegram:{enabled:false}}));
   const server = app.listen(0,"127.0.0.1"); await new Promise(r => server.once("listening",r));
   t.after(async () => {await new Promise(r => server.close(r)); await mongoose.connection.dropDatabase(); await mongoose.disconnect();});
   const base = `http://127.0.0.1:${server.address().port}/api/v1`;

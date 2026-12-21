@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import mongoose from "mongoose";
-import { createV1 } from "../v1/app.js";
-import { createRxNorm } from "../v1/rxnorm.js";
-import { db } from "../v1/store.js";
+import { createApi } from "../core/api.js";
+import { createRxNorm } from "../features/cabinet/rxnorm.js";
+import { db } from "../core/database.js";
 import { expectStatus as ok, syntheticPassword } from "../../verification/step27/fixture.mjs";
 
 test("Step 33 extractive education, abstention, feedback and payload deletion",{timeout:90000},async t => {
@@ -18,7 +18,7 @@ test("Step 33 extractive education, abstention, feedback and payload deletion",{
     const ids = product === "2" ? ["161","1886"] : product === "3" ? ["5640"] : product === "4" ? [] : ["161"];
     return Response.json({relatedGroup:{rxcui:product,conceptGroup:[{tty:"IN",conceptProperties:ids.map(rxcui => ({rxcui,name:rxcui === "161" ? "acetaminophen" : rxcui === "1886" ? "caffeine" : "ibuprofen",tty:"IN",suppress:"N"}))}]}});
   }});
-  const app = express(); app.use("/api/v1",createV1({db,rxnorm:source,telegram:{enabled:false}}));
+  const app = express(); app.use("/api/v1",createApi({db,rxnorm:source,telegram:{enabled:false}}));
   const server = app.listen(0,"127.0.0.1"); await new Promise(r => server.once("listening",r));
   t.after(async () => {await new Promise(r => server.close(r)); await mongoose.connection.dropDatabase(); await mongoose.disconnect();});
   const base = `http://127.0.0.1:${server.address().port}/api/v1`;
@@ -56,7 +56,7 @@ test("Step 33 extractive education, abstention, feedback and payload deletion",{
     ok(await owner.call("PATCH",url+"/feedback",{expectedRevision:0,rating:"helpful",comment:"Synthetic feedback"}));
     ok(await owner.call("PATCH",url+"/feedback",{expectedRevision:0,rating:"unhelpful"}),409);
     ok(await owner.call("DELETE",url,{expectedRevision:1}));ok(await owner.call("GET",url),404);
-    const row=await db.one("EducationalAnswer",{_id:saved.id});assert.equal(row.question,"");assert.equal(row.comment,"");assert.deepEqual(row.citations,[]);
+    const row=await db.findOne("EducationalAnswer",{_id:saved.id});assert.equal(row.question,"");assert.equal(row.comment,"");assert.deepEqual(row.citations,[]);
     const replay=ok(await owner.call("POST",p+"/educational-answers",body,key));assert.deepEqual(Object.keys(replay),["id"]);
     assert.ok(!ok(await owner.call("GET",p+"/educational-answers")).answers.some(x=>x.id===saved.id));
   });
