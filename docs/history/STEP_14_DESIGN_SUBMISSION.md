@@ -8,8 +8,8 @@ Step 25 implementation review (2 November): the actual A2 desktop frame and scre
 ## Deliverables
 - [Editable Figma designs](https://www.figma.com/design/1Zy0JqsSdfzL9Lno6GlWbB?node-id=2-2409): detailed desktop, mobile, error and success designs for six screens, preserving original wireframes.
 - [Word submission](submission/MediMate_Step14_Design_Submission.docx): 16 pages, with member allocations, labelled figures, Figma links, mobile/error views, interaction rules and C5 SOS specification.
-- [Self-contained HTML prototype](../design/step14/MediMate_Step14_Prototype.html): download and open locally. Uses temporary in-memory data; no real API, Telegram or hospital requests.
-- [Screen data](../design/step14/screens.json) and editable SVG supplements in design/step14/.
+- [Self-contained HTML prototype](../../design/step14/MediMate_Step14_Prototype.html): download and open locally. Uses temporary in-memory data; no real API, Telegram or hospital requests.
+- [Screen data](../../design/step14/screens.json) and editable SVG supplements in design/step14/.
 
 ## Member allocation and native frame links
 | Member | Screen | Desktop | Mobile | Error | Success |
@@ -39,7 +39,7 @@ Reviewed the 27 exported native frames and rendered Word pages. Corrected the SO
 The HTML and SVG files remain supplementary earlier review artifacts. Figma and the final Word document are the authoritative Step 14 design submission. All examples are synthetic; SOS provider requests are simulated and no real notifications or dispatches occur.
 
 ## Completion
-Step 14's detailed design and Word preparation are complete. Uploading the document to a university submission portal and faculty acceptance are separate actions; neither is claimed here. The native verification record is [available here](../design/step14/native_verification.json).
+Step 14's detailed design and Word preparation are complete. Uploading the document to a university submission portal and faculty acceptance are separate actions; neither is claimed here. The native verification record is [available here](../../design/step14/native_verification.json).
 
 ## Step 27 C2 implementation crosswalk — 3 November 2026
 Retrieved the actual [C2 desktop frame 4:1017](https://www.figma.com/design/1Zy0JqsSdfzL9Lno6GlWbB?node-id=4-1017) and native screenshot before implementation. Today’s doses reuses the purple shared navigation, saved medicine/quantity/time cards, taken/skipped/snooze controls, separate reminder/action history and day summary; its two columns stack on mobile. Existing React/CSS and ValidatedForm controls replace prototype placeholders. Material kit components have no installed runtime mapping; the frame has no static asset requiring download. Explicit date/status apply, correction reasons, channel readiness/consent, failed/unknown history, read-only/empty/loading/retry states reflect working contracts. Prototype stock-deduction claims are adapted to the truthful A3-not-implemented message. These technical choices preserve C2 scope/ownership. Desktop 1440×1000/mobile 390×844 were inspected; pixel-perfect equivalence and full accessibility certification are not claimed. [Implementation and evidence](STEP_27_DOSE_REMINDERS.md).

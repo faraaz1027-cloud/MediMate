@@ -16,7 +16,7 @@ Ihfaz Rashid Sadat owns A3 for Module 3. This branch builds on the confirmed A2 
 - C2 may apply a debit with the existing dose-recording permission. Stock reads and explicit inventory writes use `stock.read` and `stock.write` respectively. Pending deductions are paginated. Reviewed deductions update the ledger and occurrence and preserve the action's historical status. Pre-Step-30 taken occurrences without stock metadata show `legacy_untracked`. Old idempotency receipts can still carry their original `not_implemented` snapshot.
 - Lists store up to 50 items within one MongoDB document for revision-checked collection and completion. Generated lists are explicit snapshots and leave the requested quantity blank for review. A4 pharmacy lookup, preferences and C1 task links are scoped to Step 31.
 
-[Data model](STEP_15_DATA_MODEL.md) · [API contracts](STEP_16_API_CONTRACTS.md)
+[Data model](../reference/DATA_MODEL.md) · [API contracts](../reference/API.md)
 
 ## Lab rehearsal with synthetic data
 
@@ -27,6 +27,6 @@ Ihfaz Rashid Sadat owns A3 for Module 3. This branch builds on the confirmed A2 
 
 Ihfaz's course evidence is his own contribution, walkthrough and live frontend and backend edits. For the walkthrough, trace the action ID from C2 into the ledger and explain why the database transaction, unique ledger key and revision each matter. The automated evidence uses a disposable MongoDB replica set and synthetic records. The production React bundle is exercised in JSDOM. Browser layout, accessibility, individual lab demonstration and faculty acceptance remain open.
 
-The production build, all 122 API/provider tests and the DOM integration passed. The MongoDB tests cover concurrent actions, a fault after debit, exact fractional arithmetic, ledger reversal, reconciliation, schedule pause, incompatible units and access boundaries. [API evidence](evidence/step30-api.json) · [DOM evidence](evidence/step30-dom.json)
+The production build, all 122 API/provider tests and the DOM integration passed. The MongoDB tests cover concurrent actions, a fault after debit, exact fractional arithmetic, ledger reversal, reconciliation, schedule pause, incompatible units and access boundaries. [API evidence](../evidence/step30-api.json) · [DOM evidence](../evidence/step30-dom.json)
 
 Run the focused API scenario with `node verification/step18/api.mjs server/test/inventory.test.js`. For regression checks run `npm run build`, `node verification/step18/api.mjs` and `npm test --prefix verification/step18` after installing root and verification dependencies. On restricted Windows hosts, point `MONGOMS_DB_PATH` and `MEDIMATE_TEST_STANDALONE_DB_PATH` to separate empty disposable directories inside the workspace if MongoDB cannot rename its temporary files.

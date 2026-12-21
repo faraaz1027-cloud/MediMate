@@ -1,8 +1,8 @@
 # MediMate execution roadmap after Step 18
 
-**Status at handoff (1 November 2026):** The repository checklist marks Steps 14–18 design, data/API contract, six database-connected APIs and their React integration as prepared/implemented subsets. This is **not** a claim that all 13 feature workflows or the external integrations are complete. Read the current code and `docs/DEVELOPMENT_CHECKLIST.md` before updating status. Steps 1–18 are not repeated here.
+**Status at handoff (1 November 2026):** The repository checklist marks Steps 14–18 design, data/API contract, six database-connected APIs and their React integration as prepared/implemented subsets. This is **not** a claim that all 13 feature workflows or the external integrations are complete. Read the current code and `docs/history/DEVELOPMENT_CHECKLIST.md` before updating status. Steps 1–18 are not repeated here.
 
-**Read first:** [lab instructions](CODEX_LAB_INSTRUCTIONS.md), [requirements](REQUIREMENTS.md), [acceptance criteria](STEP_11_ACCEPTANCE.md), [design](STEP_13_DESIGN_MODELS.md), [data model](STEP_15_DATA_MODEL.md), [API contracts](STEP_16_API_CONTRACTS.md), [Step 17 proof](STEP_17_API_IMPLEMENTATION.md), [Step 18 UI](STEP_18_FRONTEND_INTEGRATION.md). The original 43-step plan names Steps 19–43 below. It predates the added C5, so this roadmap explicitly includes SOS in Module 3 and final checks.
+**Read first:** [lab instructions](CODEX_LAB_INSTRUCTIONS.md), [requirements](../reference/REQUIREMENTS.md), [acceptance criteria](STEP_11_ACCEPTANCE.md), [design](STEP_13_DESIGN_MODELS.md), [data model](../reference/DATA_MODEL.md), [API contracts](../reference/API.md), [Step 17 proof](STEP_17_API_IMPLEMENTATION.md), [Step 18 UI](STEP_18_FRONTEND_INTEGRATION.md). The original 43-step plan names Steps 19–43 below. It predates the added C5, so this roadmap explicitly includes SOS in Module 3 and final checks.
 
 ## Operating rules for Codex
 
@@ -140,7 +140,7 @@ Audit all 13 IDs and any faculty additions against Step 11 criteria, real demo e
 
 ## Suggested Codex task format
 
-> Work on **Step N / Function ID** in the current MediMate repository. Read `docs/CODEX_LAB_INSTRUCTIONS.md`, this roadmap, the current requirements, Step 11 acceptance checks, Step 15 data model and Step 16 contracts, then inspect the actual code and Git status. Implement a scoped vertical slice in a feature branch, preserving unrelated changes. You may revise technical choices if justified; explain the change and update affected contracts, tests and docs. Run relevant tests and inspect the UI. Report what works, what remains, changed files, test evidence, any faculty decision needed, and the next step. Do not claim individual student contribution for assistant-authored code.
+> Work on **Step N / Function ID** in the current MediMate repository. Read `docs/history/CODEX_LAB_INSTRUCTIONS.md`, this roadmap, the current requirements, Step 11 acceptance checks, Step 15 data model and Step 16 contracts, then inspect the actual code and Git status. Implement a scoped vertical slice in a feature branch, preserving unrelated changes. You may revise technical choices if justified; explain the change and update affected contracts, tests and docs. Run relevant tests and inspect the UI. Report what works, what remains, changed files, test evidence, any faculty decision needed, and the next step. Do not claim individual student contribution for assistant-authored code.
 
 ## Status updates
 

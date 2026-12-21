@@ -1,5 +1,10 @@
 # Change log
 
+## Tidy repository — 21 December 2026
+- New README, and a short README in `docs`, `docs/history`, `verification`, `postman`, `design` and `client`.
+- Older documents moved to `docs/history`. Requirements, data model and API moved to `docs/reference`.
+- The code of the app did not change.
+
 ## Whole width pages and black dark mode — 18 December 2026
 - Detail and form pages have a right-hand column with history, notes or help, so a wide screen has no empty half.
 - Dark mode uses the black "Onyx" colours.
@@ -139,5 +144,5 @@ Earlier entries below describe the state at those checkpoints and are superseded
 - Add reproducible startup/verification tooling and an indexed-file publication
   check; keep private configuration, full-window captures and generated caches local.
 - Preserve dated evidence and outstanding individual/live/deployment/course gates.
-  Current PR and exact-revision validation: [publication record](docs/PUBLICATION_REVIEW.md).
+  Current PR and exact-revision validation: [publication record](docs/history/PUBLICATION_REVIEW.md).
 

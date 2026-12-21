@@ -14,12 +14,12 @@ records input, expected state, observed result, record IDs and zero-based indexe
 into the HTTP exchange log. Counts and outcomes are asserted against persisted
 responses/database state, not hardcoded screen records.
 
-- [Readable checkpoint ledger](evidence/step37-checkpoints.md)
-- [Detailed scenario and synthetic record IDs](evidence/step37-scenario.json)
-- [HTTP methods, paths and status codes](evidence/step37-exchanges.json)
-- [Test transcript](evidence/step37-api.txt)
-- [Artifact/source hashes and credential-field audit](evidence/step37-manifest.json)
-- [Generated PDF checks](evidence/step37-pdf-qa.json)
+- [Readable checkpoint ledger](../evidence/step37-checkpoints.md)
+- [Detailed scenario and synthetic record IDs](../evidence/step37-scenario.json)
+- [HTTP methods, paths and status codes](../evidence/step37-exchanges.json)
+- [Test transcript](../evidence/step37-api.txt)
+- [Artifact/source hashes and credential-field audit](../evidence/step37-manifest.json)
+- [Generated PDF checks](../evidence/step37-pdf-qa.json)
 
 The fixture database is removed after assertions. IDs in these artifacts are
 historical synthetic evidence and cannot be pasted into a running demonstration
@@ -98,7 +98,7 @@ After rerunning the scenario, render/check the new PDF before reusing a visual
 QA claim or its PNGs. The manifest's pdfQa.matchesCurrentPdf reports whether the
 separately recorded PDF QA belongs to the newly generated PDF hash.
 
-Step 36's [production-bundle DOM rehearsal](evidence/step36-dom.json) remains the
+Step 36's [production-bundle DOM rehearsal](../evidence/step36-dom.json) remains the
 frontend evidence for the unchanged application code. Its transcript and the
 current compiled bundle/source files are hashed in step37-manifest.json. This
 step does not relabel a scripted HTTP test as a new native-browser demonstration.

@@ -12,10 +12,10 @@ unchanged. No live contact alert or emergency-provider request was sent.
 | P2 | Server phone validation accepted formats the call UI could not use | A PATCH containing `++8801700000000` returned 200, while the UI's dial-link guard rejected it. | Contact and incident callback numbers now allow at most one leading plus, a leading digit, supported spaces/parentheses/hyphens, at least five digits and 5–30 characters. Malformed plus placement returns 422. |
 
 The original two failing leaf cases and parent failure are retained in
-[before-fix output](evidence/step38-before.txt). The final targeted audit passed
+[before-fix output](../evidence/step38-before.txt). The final targeted audit passed
 all 11 reported tests (ten adversarial cases plus their parent).
-[Targeted result](evidence/step38-targeted.txt) ·
-[Current audit records](evidence/step38-audit.json)
+[Targeted result](../evidence/step38-targeted.txt) ·
+[Current audit records](../evidence/step38-audit.json)
 
 The code changes are in `server/v1/sos.js`. A focused two-fix patch is available
 in the delivery's `Support/Step38_Review/Step38_SOS_Fixes.patch`, beside before/after
@@ -29,10 +29,10 @@ again there. No schema migration, student-authored commit or GitHub PR is claime
 The complete backend run passed **186/186 tests**. A generated matrix links all
 13 requested failure categories to their actual test files and successful log:
 
-- [Readable coverage matrix](evidence/step38-matrix.md)
-- [Machine-readable findings, matrix and limitations](evidence/step38-matrix.json)
-- [Full regression transcript](evidence/step38-regression.txt)
-- [Evidence/source hashes](evidence/step38-manifest.json)
+- [Readable coverage matrix](../evidence/step38-matrix.md)
+- [Machine-readable findings, matrix and limitations](../evidence/step38-matrix.json)
+- [Full regression transcript](../evidence/step38-regression.txt)
+- [Evidence/source hashes](../evidence/step38-manifest.json)
 
 New checks specifically cover a caller owning two patients borrowing IDs across
 cabinet/prescription/schedule/dose/task/follow-up/ingredient/assistant/report/SOS
@@ -61,7 +61,7 @@ image produced empty text with confidence **0**. Both inputs have recorded hashe
 No image or patient content is uploaded to an OCR service. The public English
 language asset may be downloaded by the worker and is cached in ignored local data.
 
-[OCR engine evidence](evidence/step38-ocr.json). Generated clear/blurred PNGs are
+[OCR engine evidence](../evidence/step38-ocr.json). Generated clear/blurred PNGs are
 in `output/step38/`, ignored by Git. The backend audit uses the actual blurred
 result when that evidence exists, preserves its provenance/confidence, and verifies
 that even reviewed:true cannot confirm a draft with unresolved clarification.

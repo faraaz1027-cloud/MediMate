@@ -1,6 +1,6 @@
 # Step 13 — MediMate design models
 
-**Status:** proposed design, 1 November 2026. These models guide implementation; the Step 10 notes demo is not the production data model. Confirm exact faculty diagram notation and report format before submission. Requirements: [13 functions](REQUIREMENTS.md) and [acceptance checks](STEP_11_ACCEPTANCE.md).
+**Status:** proposed design, 1 November 2026. These models guide implementation; the Step 10 notes demo is not the production data model. Confirm exact faculty diagram notation and report format before submission. Requirements: [13 functions](../reference/REQUIREMENTS.md) and [acceptance checks](STEP_11_ACCEPTANCE.md).
 
 ## 1. Actors and use cases
 

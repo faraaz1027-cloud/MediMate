@@ -326,7 +326,7 @@ The new pages of A1 to A3 and C1 to C4 were built directly and are not in Figma.
 | C1 to C4 answers now have names of people and medicines | `server/core/people.js`, `server/features/doses/dose-names.js` |
 | The PDF file is rewritten | `server/features/reports/pdf.js` |
 | The page may show its own PDF | `server/http-app.js` |
-| Updated viva sheets, requirements and list of web addresses | `docs/viva/`, `docs/REQUIREMENTS.md`, `docs/STEP_16_API_CONTRACTS.md` |
+| Updated viva sheets, requirements and list of web addresses | `docs/viva/`, `docs/reference/REQUIREMENTS.md`, `docs/reference/API.md` |
 | The A1, B1 and C1 practice exercises use the new files | `verification/step42/apply.mjs` |
 
 Old files, their old style files and the folder `server/v1` were replaced by the folders above.

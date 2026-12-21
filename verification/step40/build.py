@@ -386,7 +386,7 @@ shutil.copytree(ROOT/'docs/evidence/step39',OUT/'Evidence/step39',dirs_exist_ok=
 visit=ROOT/'output/pdf/step37-synthetic-visit.pdf'
 if visit.is_file():shutil.copy2(visit,OUT/'Evidence/step37-synthetic-visit.pdf')
 (OUT/'Design_Reference').mkdir(exist_ok=True)
-for src in [ROOT/'docs/submission/MediMate_Step14_Design_Submission.docx',ROOT/'design/step14/MediMate_Step14_Prototype.html']:
+for src in [ROOT/'docs/history/submission/MediMate_Step14_Design_Submission.docx',ROOT/'design/step14/MediMate_Step14_Prototype.html']:
     if src.is_file():shutil.copy2(src,OUT/'Design_Reference'/src.name)
 markdown=(OUT/'MediMate_Project_Report.md').read_text(encoding='utf-8').replace('Source/docs/evidence/','Evidence/').replace('Source/output/step40/','Figures/')
 (OUT/'MediMate_Project_Report.md').write_text(markdown,encoding='utf-8')

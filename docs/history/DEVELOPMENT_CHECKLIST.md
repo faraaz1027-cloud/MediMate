@@ -24,8 +24,8 @@ current open gates. Prior module entries distinguish code from human acceptance.
 - [x] Create six detailed Figma screens (two per member), plus mobile/error/success frames.
 - [x] Prepare the [Step 14 Word submission and supplemental prototype](STEP_14_DESIGN_SUBMISSION.md).
 - [x] Step 14 final pass: completed 46 native frames, checked 142 navigation destinations, reviewed 27 native exports and replaced Word figures; rendered final 16-page document.
-- [x] Step 15: define shared identifiers, permissions, data dictionary, lifecycle, indexes and consistency rules ([shared data model](STEP_15_DATA_MODEL.md)); implementation and team validation pending.
-- [x] Define API requests, responses, authorization and errors ([Step 16](STEP_16_API_CONTRACTS.md)); team/faculty agreement remains unverified.
+- [x] Step 15: define shared identifiers, permissions, data dictionary, lifecycle, indexes and consistency rules ([shared data model](../reference/DATA_MODEL.md)); implementation and team validation pending.
+- [x] Define API requests, responses, authorization and errors ([Step 16](../reference/API.md)); team/faculty agreement remains unverified.
 - [x] Implement and document two database-connected APIs per allocated member; include automated Postman/Newman evidence ([Step 17](STEP_17_API_IMPLEMENTATION.md)). Individual contribution and faculty-specific screenshot requirements remain to be confirmed.
 
 ## 3. Development foundation

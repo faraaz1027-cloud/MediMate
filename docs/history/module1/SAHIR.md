@@ -2,7 +2,7 @@
 
 Sahir Jawad Chowdhury, 23301212. Personal demonstration status: NOT_RUN.
 Real C1 Telegram receipt: technically VERIFIED on the user's PC with @Medi911_bot;
-see `docs/MODULE_1_TELEGRAM_DELIVERY.md`. Your own demonstration remains NOT_RUN.
+see `docs/history/MODULE_1_TELEGRAM_DELIVERY.md`. Your own demonstration remains NOT_RUN.
 
 1. Create/assign a synthetic task to a registered permitted caregiver. Explain
    patient ID, assignee ID and the task.read/task.write grant.

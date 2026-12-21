@@ -67,7 +67,7 @@ The latest C1 Telegram evidence supersedes Step 43's earlier statement that no b
 
 ### Latest local repair details (22 November 2026)
 
-The dirty working tree includes a navigation accessible-name/loading-layout adjustment in `client/src/App.jsx`; precompressed public JS/CSS output in `client/vite.config.js`; narrowly scoped gzip negotiation for hashed public assets in `server/http-app.js`; the isolated behavior test `server/test/static-assets.test.js`; visible-label selectors aligned in `verification/step18/run.mjs`; and a corrected, date-qualified Telegram evidence statement in `docs/viva/SAHIR.md`. The latest run measured JS transfer falling about 72%; the 2.5-second illustrative mobile LCP target remains slightly missed. Exact metrics, test logs, service state and current evidence limitations are in `docs/CURRENT_READINESS_REPAIR.md` and `docs/evidence/readiness-local-priority-20261122/`.
+The dirty working tree includes a navigation accessible-name/loading-layout adjustment in `client/src/App.jsx`; precompressed public JS/CSS output in `client/vite.config.js`; narrowly scoped gzip negotiation for hashed public assets in `server/http-app.js`; the isolated behavior test `server/test/static-assets.test.js`; visible-label selectors aligned in `verification/step18/run.mjs`; and a corrected, date-qualified Telegram evidence statement in `docs/viva/SAHIR.md`. The latest run measured JS transfer falling about 72%; the 2.5-second illustrative mobile LCP target remains slightly missed. Exact metrics, test logs, service state and current evidence limitations are in `docs/history/CURRENT_READINESS_REPAIR.md` and `docs/evidence/readiness-local-priority-20261122/`.
 
 ## 2. Purpose and boundaries
 
@@ -93,7 +93,7 @@ External API allocation: Sadat uses Overpass in A4; Faraaz uses RxNorm/openFDA i
 
 ## 4. Course instructions and assessed evidence
 
-The governing local interpretation is `docs/CODEX_LAB_INSTRUCTIONS.md`, based on the uploaded guideline and Labs 1–6 plus Lab 7 sample reports. Faculty amendments and the actual rubric take priority. The Lab 4 Flask/SQLite example does not require rewriting this Express/MongoDB project. The Lab 6 frontend hosting example does not establish that a deployed static page meets this application's backend/worker needs. Lab 7 samples supply report structure, not MediMate facts or measured results.
+The governing local interpretation is `docs/history/CODEX_LAB_INSTRUCTIONS.md`, based on the uploaded guideline and Labs 1–6 plus Lab 7 sample reports. Faculty amendments and the actual rubric take priority. The Lab 4 Flask/SQLite example does not require rewriting this Express/MongoDB project. The Lab 6 frontend hosting example does not establish that a deployed static page meets this application's backend/worker needs. Lab 7 samples supply report structure, not MediMate facts or measured results.
 
 | Lab | MediMate application |
 | --- | --- |

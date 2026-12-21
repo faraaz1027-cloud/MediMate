@@ -21,7 +21,7 @@ ledger+="\nThe PDF is [the generated synthetic visit report](../../output/pdf/st
 fs.writeFileSync(path.join(root,"docs/evidence/step37-checkpoints.md"),ledger);
 const files=["server/test/end-to-end.test.js","verification/step18/api.mjs","verification/step37/run.ps1","verification/step37/record-evidence.mjs","package.json","package-lock.json","server/package.json","client/package.json","server/assets/fonts/NotoSansBengali.ttf","docs/evidence/step37-api.txt","docs/evidence/step37-scenario.json","docs/evidence/step37-exchanges.json","docs/evidence/step37-checkpoints.md","docs/evidence/step36-dom.json","docs/evidence/step36-regression.txt","output/pdf/step37-synthetic-visit.pdf","client/dist/index.html"];
 const index=read("client/dist/index.html").toString();const asset=index.match(/<script[^>]+src="([^"]+)"/)[1];files.push("client/dist"+asset);
-files.push("docs/STEP_37_COMPLETE_SCENARIO.md");
+files.push("docs/history/STEP_37_COMPLETE_SCENARIO.md");
 const qaPath="docs/evidence/step37-pdf-qa.json";
 const qa=fs.existsSync(path.join(root,qaPath))?JSON.parse(read(qaPath)):null;
 if(qa)files.push(qaPath);
