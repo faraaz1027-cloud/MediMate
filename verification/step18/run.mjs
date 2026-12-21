@@ -2,6 +2,7 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { JSDOM, CookieJar } from "jsdom";
 import {
   getByRole,
+  queryByRole,
   getAllByRole,
   getByText,
   getByLabelText,
@@ -72,6 +73,7 @@ const replica = await MongoMemoryReplSet.create({
 });
 let server, dom;
 let offline = true, htmlList = false, holdList = false, releaseList, staleFinished;
+let holdToken = false, releaseToken;
 try {
   await mongoose.connect(replica.getUri(), { dbName: "dom_test" });
   await db.init();
@@ -117,6 +119,10 @@ try {
           staleFinished = true;
           return new Response(JSON.stringify({ error: { code: "UNAUTHENTICATED", message: "stale session response" } }), { status: 401 });
         }
+      }
+      if (holdToken && String(path).endsWith("/auth/csrf")) {
+        holdToken = false;
+        await new Promise((resolve) => { releaseToken = resolve; });
       }
       const r = await fetch(url, {
         ...opts,
@@ -571,7 +577,14 @@ try {
   pauseDialog = await findByRole(body, "dialog", { name: "Pause this schedule?" });
   await findByText(pauseDialog, /^3 doses stop\./);
   await mongoose.model("Session").updateMany({userId:(await mongoose.model("User").findOne({emailNormalized:"dom@example.test"}))._id},{$set:{expiresAt:new Date(0)}});
+  // The sign-in page may only appear with a new security token. Without one, the
+  // first sign-in is refused. The token is held back here to check that.
+  holdToken = true;
   await clickReady(getByRole(pauseDialog,"button",{name:"Pause schedule",exact:true}));
+  await waitFor(() => assert.ok(releaseToken), { container: body });
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(queryByRole(body,"heading",{name:"Welcome back",exact:true}),null,"sign-in page shown before its token");
+  releaseToken();
   await findByRole(body,"heading",{name:"Welcome back",exact:true});
   await waitFor(()=>assert.equal(getByLabelText(body,"Email",{exact:true}).matches(":disabled"),false),{container:body});
   await u.type(getByLabelText(body,"Email",{exact:true}),"dom@example.test");

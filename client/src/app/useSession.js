@@ -35,11 +35,14 @@ export function useSession() {
         });
       } catch (error) {
         if (!isCurrent()) throw error;
-        if (error.status === 401) setUser(null);
         // A rejected change was not saved. Get a new token so the person can
         // press the button again. Never send the change again by ourselves.
-        if (error.status === 401 || error.code === "CSRF_REJECTED") {
-          await loadToken();
+        const hasEnded = error.status === 401;
+        try {
+          if (hasEnded || error.code === "CSRF_REJECTED") await loadToken();
+        } finally {
+          // This shows the sign-in page, which only works with the new token.
+          if (hasEnded) setUser(null);
         }
         throw error;
       }
@@ -95,8 +98,11 @@ export function useSession() {
 
   async function signOut() {
     await api("/auth/logout", { method: "POST" });
-    setUser(null);
-    await loadToken();
+    try {
+      await loadToken();
+    } finally {
+      setUser(null);
+    }
   }
 
   return {
