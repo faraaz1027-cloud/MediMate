@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRxNorm } from "../v1/rxnorm.js";
+import { createRxNorm } from "../features/cabinet/rxnorm.js";
 const props = {
   rxcui: "198440",
   name: "acetaminophen 500 MG Oral Tablet",

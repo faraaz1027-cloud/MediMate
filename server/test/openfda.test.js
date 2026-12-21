@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createOpenFDA, projectLabel } from "../v1/openfda.js";
+import { createOpenFDA, projectLabel } from "../features/label-info/openfda.js";
 import { fixtureLabel, fixtureId } from "../../verification/step26/fixture.mjs";
 const response = (raw = fixtureLabel()) =>
   Response.json({ meta: { results: { total: 1 } }, results: [raw] });

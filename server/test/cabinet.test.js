@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import mongoose from "mongoose";
-import { createV1 } from "../v1/app.js";
-import { db } from "../v1/store.js";
-import { createRxNorm } from "../v1/rxnorm.js";
+import { createApi } from "../core/api.js";
+import { db } from "../core/database.js";
+import { createRxNorm } from "../features/cabinet/rxnorm.js";
 
 test(
   "Step 22 B1 cabinet lifecycle and scoped external integration",
@@ -63,7 +63,7 @@ test(
       const app = express();
       app.use(
         "/api/v1",
-        createV1({
+        createApi({
           db: {
             ...db,
             async insert(name, ...args) {
