@@ -1,0 +1,324 @@
+/* Layouts for the Prescriptions and Refills pages (A1 to A4). Owner: Sadat. */
+
+/* --- A form on the left, something to compare it with on the right --- */
+.form-and-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 28px;
+}
+
+/* The box on the right stays in view while the form scrolls. */
+.form-and-side > .card {
+  position: sticky;
+  top: 24px;
+}
+
+/* The main button stays at the bottom of the screen during a long form. */
+.sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  background: var(--page);
+}
+
+/* --- Lists of facts inside a card --- */
+.line-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line-list > li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.line-list > li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.line-list > li:last-child {
+  padding-bottom: 0;
+}
+
+.history-row,
+.line-list > .history-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.day-list {
+  display: grid;
+  margin: 0;
+}
+
+.day-list > div {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.day-list dt {
+  color: var(--muted);
+}
+
+.day-list dd {
+  margin: 0;
+}
+
+.starts-with-capital::first-letter {
+  text-transform: uppercase;
+}
+
+/* --- A1 Prescriptions --- */
+.upload-box {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 28px 20px;
+  border: 2px dashed var(--control);
+  border-radius: 14px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.upload-box:hover,
+.upload-box:focus-within {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+}
+
+.upload-box > .icon {
+  color: var(--blue-text);
+}
+
+.upload-box input {
+  max-width: 100%;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: var(--size-caption);
+}
+
+.upload-box input::file-selector-button {
+  min-height: 40px;
+  margin-right: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--blue);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--blue-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.upload-progress {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.upload-progress progress {
+  width: 100%;
+  accent-color: var(--blue);
+}
+
+.image-preview {
+  margin: 0;
+}
+
+.image-preview img {
+  width: 100%;
+  max-height: 60vh;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.medicine-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.medicine-card-head,
+.place-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+
+.medicine-card-head:hover,
+.place-card-head:hover {
+  background: var(--blue-soft);
+}
+
+.medicine-card-head > .icon,
+.place-card-head > .icon {
+  color: var(--muted);
+}
+
+.medicine-card-body {
+  display: grid;
+  gap: 18px;
+  padding: 10px 18px 18px;
+}
+
+.medicine-card-body[hidden] {
+  display: none;
+}
+
+.medicine-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+/* Short fields share a row. The medicine name and instructions do not. */
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 16px;
+}
+
+/* "Add to my cabinet" with its short explanation. */
+.add-to-cabinet {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+.review-list {
+  display: grid;
+  gap: 16px;
+}
+
+.review-line {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+/* --- A2 Schedules --- */
+.dose-times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+
+.dose-time {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.dialog .dialog-body {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.dialog .dialog-body p {
+  margin: 0;
+}
+
+/* --- A3 Stock and A4 Pharmacies --- */
+.big-number {
+  margin: 0;
+  font-size: var(--size-title);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Cards fill the whole width, as many beside each other as fit. */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.search-area {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.place-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.place-card-body {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 4px 18px 18px;
+}
+
+.place-details {
+  display: grid;
+  gap: 8px;
+}
+
+.place-details .icon {
+  vertical-align: -3px;
+  color: var(--muted);
+}
+
+/* --- Smaller screens: one column --- */
+@media (max-width: 1080px) {
+  .form-and-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* What to compare with comes first, above the form. */
+  .form-and-side > .card {
+    position: static;
+    order: -1;
+  }
+}
+
+@media (max-width: 800px) {
+  .field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Above the menu bar at the bottom of the screen. */
+  .sticky-actions {
+    bottom: 68px;
+  }
+}

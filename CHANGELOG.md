@@ -1,5 +1,57 @@
 # Change log
 
+## Whole width pages and black dark mode — 18 December 2026
+- Detail and form pages have a right-hand column with history, notes or help, so a wide screen has no empty half.
+- Dark mode uses the black "Onyx" colours.
+
+## Add to my cabinet — 18 December 2026
+- A1 and A2: a medicine on a prescription can be added to the cabinet and linked with one press. A medicine with the same name is used instead of a second copy. No server change.
+
+## Five small improvements — 17 December 2026
+- A3: "My count already includes these" for doses from before a count. New address: `POST /cabinet-items/{id}/stock-reconciliation`.
+- Sign-in: the password can be shown.
+- B1: the search explains US names such as acetaminophen, and shows tablets first.
+- B2 and B4: a label text no longer starts with a title that the page shows already.
+- Phone: the list of patients has its own line.
+
+## Whole app test and clean code — 17 December 2026
+- Removed C5 Emergency SOS: pages, addresses, worker, permissions and tests. Saved records stay in the database.
+- The server now sends dose reminders and finds missed doses by itself.
+- Server: one folder for each feature with `models.js`, `rules.js` and `routes.js`. Shared code is in `server/core`.
+- Client: the account pages have the new structure, and the last old style file is gone.
+- Plain words and small faults on sign-in, cabinet, reminders and Ask. Addresses and stored data did not change.
+
+## C1 to C4 redesign from Sadat's second report — 17 December 2026
+- New calendar and a time picker that scrolls like an alarm. Schedules and reports use them too.
+- C1: tasks in two groups, plain history, one Telegram line, and a separate Telegram tab.
+- C2: one row for each dose, with Taken and Skipped. Details and corrections open on request.
+- C3: medicine, time and a coloured status in one list. Open ones first.
+- C4: dates update the chart by themselves. The PDF is shown on the page, in plain words and without ID numbers.
+- Server: names of people and medicines in the answers of C1 to C4, filters for open and automatic items, and frames for the app's own PDF. Addresses and stored data did not change.
+
+## A1 to A4 redesign from Sadat's report — 17 December 2026
+- A1: three steps (upload, check details, confirm), one card for each medicine, and the photo beside the form.
+- A2: separate date and time fields in Bangladesh time, the prescription beside the form, and the plan day by day.
+- A3: stock, refill lists and pharmacies are three tabs. A correction asks for the new count.
+- A4: pharmacies use the full width. Each card shows name and distance, and opens for the rest.
+- Today starts with next steps and low stock. Team names are on one About page.
+- One typeface. Archive and Pause are amber. All pages except Emergency SOS show Bangladesh time.
+- Client code of A1 to A4 moved to `client/src/features`. Web addresses and stored data did not change.
+
+## Ask answers any question — 16 December 2026
+- B4: general questions, follow-ups and questions without a medicine. Label answers and general answers are separate parts.
+- B4: emergencies show 999 without AI. Treatment questions get facts and a reminder that a professional decides.
+- B4: each part is checked on its own, with one second try. Doses from the AI's memory are never shown.
+
+## B1 to B4 redesign and Groq — 16 December 2026
+- New app frame: six sections plus Emergency SOS, page addresses, and one set of colours for light and dark.
+- B1: search filters, details beside the results, one medicine page, history on request.
+- B2: plain section names, readable source links, long text opens on request.
+- B3: confirm while comparing, three recent checks without repeats, full history page.
+- B4: Groq answers with checked quotes, the medicine list, owner permission, daily limit and fallback to exact label text.
+- B1 to B4 code moved to `client/src/features` and `server/features`. Guides are in `docs/guide`.
+- The question limit in B4 is now 500 characters instead of 2,000.
+
 ## Step 24 — Module 1 technical integration
 - Implemented the planned optional instruction-to-cabinet reference with patient/permission checks, explicit UI selection and immutable historical references.
 - Preserved correction of archived references in replacement drafts while blocking new confirmation until an active reference is selected or cleared.

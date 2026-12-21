@@ -17,10 +17,14 @@
     "dev:server": "npm run dev -w server",
     "build": "npm run build -w client",
     "lint": "npm run lint -w client",
+    "format": "prettier --write \"client/src/**/*.{js,jsx,css}\" \"server/{core,features,workers}/**/*.js\" \"server/*.js\" server/test/ask.test.js",
     "test:api": "node verification/step18/api.mjs",
     "test:ui": "node --experimental-vm-modules verification/step18/run.mjs",
     "verify": "node scripts/verify.mjs",
     "verify:module1": "node verification/module1/run.mjs",
     "seed:demo": "node scripts/seed-demo.mjs"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
   }
 }

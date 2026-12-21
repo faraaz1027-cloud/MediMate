@@ -1,0 +1,255 @@
+/*
+  The dark mode choices in the updates list. The app does not load this file.
+  To use one, copy its colours over the dark ones in client/src/styles/tokens.css.
+  The names stay the same in every choice, so --blue is teal in "ocean".
+*/
+
+.midnight {
+  --page: #0a0d14;
+  --card: #131823;
+  --ink: #eceff5;
+  --muted: #a3adbf;
+  --line: #252d3d;
+  --control: #6d7a92;
+  --blue: #7fb0ff;
+  --blue-strong: #a8caff;
+  --blue-soft: #182a4a;
+  --blue-text: #a3c7ff;
+  --green: #56c78e;
+  --green-strong: #7fdaad;
+  --green-soft: #12322a;
+  --green-text: #86dcb0;
+  --amber: #dfa53a;
+  --amber-soft: #35290f;
+  --amber-text: #f2c674;
+  --red: #ff978c;
+  --red-strong: #ffb6ae;
+  --red-soft: #3d1d1c;
+  --red-text: #ffb1a8;
+  --on-solid: #0a0d14;
+}
+
+.graphite {
+  --page: #121314;
+  --card: #1c1e20;
+  --ink: #eeeff1;
+  --muted: #aeb2b8;
+  --line: #313439;
+  --control: #7c828b;
+  --blue: #8ab4f8;
+  --blue-strong: #aecbfa;
+  --blue-soft: #22324a;
+  --blue-text: #aecbfa;
+  --green: #6cc997;
+  --green-strong: #90dab2;
+  --green-soft: #1b3328;
+  --green-text: #97ddb8;
+  --amber: #e0a94a;
+  --amber-soft: #382c14;
+  --amber-text: #f3ca80;
+  --red: #f6978d;
+  --red-strong: #fbb8b1;
+  --red-soft: #402221;
+  --red-text: #fab4ac;
+  --on-solid: #121314;
+}
+
+.slate {
+  --page: #171c27;
+  --card: #212838;
+  --ink: #eef2f9;
+  --muted: #b3bed1;
+  --line: #364157;
+  --control: #8592aa;
+  --blue: #96bdff;
+  --blue-strong: #b8d3ff;
+  --blue-soft: #2c3f63;
+  --blue-text: #b5d1ff;
+  --green: #6fd09f;
+  --green-strong: #97dfba;
+  --green-soft: #204237;
+  --green-text: #9ce4be;
+  --amber: #e6b04e;
+  --amber-soft: #443518;
+  --amber-text: #f7cf87;
+  --red: #ffa39a;
+  --red-strong: #ffc1bb;
+  --red-soft: #4b2a2c;
+  --red-text: #ffbdb5;
+  --on-solid: #131824;
+}
+
+.black {
+  --page: #000000;
+  --card: #0f1115;
+  --ink: #f3f5f8;
+  --muted: #a8b0bd;
+  --line: #262b34;
+  --control: #707b8d;
+  --blue: #6ea8ff;
+  --blue-strong: #9cc4ff;
+  --blue-soft: #13294d;
+  --blue-text: #9ac2ff;
+  --green: #4fc98b;
+  --green-strong: #7bdcab;
+  --green-soft: #0d3024;
+  --green-text: #82deb0;
+  --amber: #e2a636;
+  --amber-soft: #35280b;
+  --amber-text: #f5c871;
+  --red: #ff9388;
+  --red-strong: #ffb5ad;
+  --red-soft: #3e1b1a;
+  --red-text: #ffb0a7;
+  --on-solid: #05070b;
+}
+
+.ocean {
+  --page: #08171c;
+  --card: #0f232a;
+  --ink: #eaf5f7;
+  --muted: #a0b8bf;
+  --line: #203b44;
+  --control: #668993;
+  --blue: #4cc9e0;
+  --blue-strong: #86dfef;
+  --blue-soft: #0f3c48;
+  --blue-text: #7fdcec;
+  --green: #6fd08f;
+  --green-strong: #95dfad;
+  --green-soft: #173a29;
+  --green-text: #99e2b1;
+  --amber: #e0a83f;
+  --amber-soft: #3a2e12;
+  --amber-text: #f3ca7c;
+  --red: #ff9a8f;
+  --red-strong: #ffb9b1;
+  --red-soft: #43211f;
+  --red-text: #ffb4ab;
+  --on-solid: #06171c;
+}
+
+.indigo {
+  --page: #10101f;
+  --card: #1a1a2e;
+  --ink: #f0f0fa;
+  --muted: #b1b2ca;
+  --line: #2e2e4a;
+  --control: #7c7da0;
+  --blue: #a5acff;
+  --blue-strong: #c3c8ff;
+  --blue-soft: #2b2d5c;
+  --blue-text: #bfc4ff;
+  --green: #5fcb97;
+  --green-strong: #88dcb2;
+  --green-soft: #17372f;
+  --green-text: #8fe0b7;
+  --amber: #e2a945;
+  --amber-soft: #3a2d16;
+  --amber-text: #f5cb7f;
+  --red: #ff9a9a;
+  --red-strong: #ffb9b9;
+  --red-soft: #44202c;
+  --red-text: #ffb5b6;
+  --on-solid: #10101f;
+}
+
+.charcoal {
+  --page: #171513;
+  --card: #221f1c;
+  --ink: #f4f1ed;
+  --muted: #b9b2a9;
+  --line: #3a3530;
+  --control: #8b8379;
+  --blue: #8fb8f5;
+  --blue-strong: #b2cefa;
+  --blue-soft: #2a3750;
+  --blue-text: #b0cdfa;
+  --green: #74c898;
+  --green-strong: #97d9b3;
+  --green-soft: #203527;
+  --green-text: #9eddb9;
+  --amber: #e4ab4d;
+  --amber-soft: #3e2f15;
+  --amber-text: #f4cc85;
+  --red: #f79a8c;
+  --red-strong: #fbb9af;
+  --red-soft: #452420;
+  --red-text: #fab6ab;
+  --on-solid: #171513;
+}
+
+.onyx {
+  --page: #0c0c0d;
+  --card: #171718;
+  --ink: #f2f2f3;
+  --muted: #acacb1;
+  --line: #2b2b2e;
+  --control: #77777d;
+  --blue: #82b1fa;
+  --blue-strong: #a9c9fc;
+  --blue-soft: #1b2b45;
+  --blue-text: #a7c8fc;
+  --green: #5cc68f;
+  --green-strong: #84d9ac;
+  --green-soft: #15301f;
+  --green-text: #8cddb1;
+  --amber: #dfa643;
+  --amber-soft: #33280f;
+  --amber-text: #f3c87a;
+  --red: #f8958a;
+  --red-strong: #fcb6ae;
+  --red-soft: #3b1d1c;
+  --red-text: #fbb1a8;
+  --on-solid: #0c0c0d;
+}
+
+.steel {
+  --page: #14171b;
+  --card: #1e2227;
+  --ink: #edf0f3;
+  --muted: #abb4be;
+  --line: #323840;
+  --control: #7b8692;
+  --blue: #8ab6f9;
+  --blue-strong: #afcdfb;
+  --blue-soft: #22344e;
+  --blue-text: #adccfb;
+  --green: #68c998;
+  --green-strong: #8ddbb3;
+  --green-soft: #1a3429;
+  --green-text: #95deb7;
+  --amber: #e1a949;
+  --amber-soft: #392d14;
+  --amber-text: #f3ca80;
+  --red: #f8988e;
+  --red-strong: #fcb9b1;
+  --red-soft: #422322;
+  --red-text: #fbb5ad;
+  --on-solid: #14171b;
+}
+
+.ash {
+  --page: #1f2022;
+  --card: #2a2c2f;
+  --ink: #f1f2f4;
+  --muted: #bbbfc5;
+  --line: #414449;
+  --control: #92979f;
+  --blue: #9bc0fa;
+  --blue-strong: #bad4fc;
+  --blue-soft: #33445e;
+  --blue-text: #b9d4fc;
+  --green: #79cfa3;
+  --green-strong: #9cdfbb;
+  --green-soft: #28433a;
+  --green-text: #a3e2c0;
+  --amber: #e6b257;
+  --amber-soft: #473a1d;
+  --amber-text: #f7d28f;
+  --red: #fba59c;
+  --red-strong: #fdc2bc;
+  --red-soft: #50302f;
+  --red-text: #fdc0b9;
+  --on-solid: #17181a;
+}

@@ -54,11 +54,10 @@ terminals, with MongoDB installed or `MONGOMS_SYSTEM_BINARY` pointing to `mongod
 ./scripts/local.ps1 -Mode Server -Port 1499
 # Terminal 3:
 npm run seed:demo -- http://127.0.0.1:1499
-# Terminal 4 (C3), keep open so overdue doses get caregiver follow-ups:
-./scripts/local.ps1 -Mode FollowupWorker -Port 1499
 ```
 
-Without the follow-up worker, no C3 follow-up is ever created. Add `-EnableTelegram`
+The server also finds missed doses (C3) and sends reminders (C2) by itself. Set
+`RUN_BACKGROUND_JOBS=false` to run these as separate programs from `server/workers`. Add `-EnableTelegram`
 to send caregiver notices through the private Telegram file; without it, follow-ups
 and tasks are still saved and their notices are recorded as disabled.
 
@@ -86,9 +85,9 @@ Linux/macOS startup, actual clone/release status and outstanding gates.
 |---|---|---|---|---|
 | Ihfaz Rashid Sadat | A1–A4 | A1 | A2 | A3, A4 |
 | Faraaz Jamil Chowdhury | B1–B4 | B1 | B2 | B3, B4 |
-| Sahir Jawad Chowdhury | C1–C5 | C1 | C2 | C3, C4, C5 |
+| Sahir Jawad Chowdhury | C1–C4 | C1 | C2 | C3, C4 |
 
-The original 12 functions remain unchanged; C5 is additional. Invitations were reported sent; acceptance is not yet verified.
+The original 12 functions remain unchanged. The additional C5 (Emergency SOS) was removed on 17 December 2026. Invitations were reported sent; acceptance is not yet verified.
 
 ## Proposed stack
 - Frontend: React, JavaScript and native CSS; Vite build.
@@ -99,9 +98,6 @@ The original 12 functions remain unchanged; C5 is additional. Invitations were r
 - Development tracking: Jira; source control: GitHub.
 
 The project has a zero-cost constraint. Integration terms and deployment options must be checked before adoption. Hosting and reminder execution arrangements are still to be decided.
-
-## Emergency SOS scope
-Notify linked, consenting contacts and track acknowledgements. Use a clearly labelled simulated hospital/provider dashboard for classroom demonstrations until a participating provider is secured. A notification does not establish ambulance dispatch.
 
 ## Next milestone
 After Step 41 technical handover validation, Step 42 is each member's individual viva

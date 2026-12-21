@@ -19,7 +19,7 @@ This sheet supports your own explanation and work; it is not contribution credit
 7. Explain the frontend/API/model path and perform your own frontend/backend edit
    in an isolated practice copy, then run the affected requests/tests.
 
-Code: `client/src/PrescriptionReview.jsx` → `server/v1/prescriptions.js` →
+Code: `client/src/features/prescriptions/` → `server/v1/prescriptions.js` →
 Prescription, PrescriptionVersion and PrescriptionInstruction in `server/v1/store.js`.
 Look at draft PATCH/DELETE, confirmation, revision/idempotency and scope checks.
 

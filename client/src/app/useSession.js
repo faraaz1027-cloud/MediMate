@@ -1,0 +1,113 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { request } from "./request.js";
+
+// Keeps track of who is signed in, and gives every page one `api` function.
+export function useSession() {
+  const [user, setUser] = useState(null);
+  const [isReady, setIsReady] = useState(false);
+  const [isConnected, setIsConnected] = useState(false);
+  const [connectionError, setConnectionError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  // The server only accepts changes that carry this token.
+  const csrfToken = useRef("");
+
+  const loadToken = useCallback(async (signal) => {
+    const { data } = await request("/auth/csrf", { signal });
+    csrfToken.current = data.csrfToken;
+  }, []);
+
+  // Every request goes through here. It adds the token, and goes back to the
+  // sign-in page when the session has ended.
+  const api = useCallback(
+    async (path, options = {}) => {
+      const { isCurrent = () => true, headers, ...rest } = options;
+      const tokenHeader = options.method
+        ? { "X-CSRF-Token": csrfToken.current }
+        : {};
+      try {
+        return await request(path, {
+          ...rest,
+          headers: {
+            "Content-Type": "application/json",
+            ...tokenHeader,
+            ...headers,
+          },
+        });
+      } catch (error) {
+        if (!isCurrent()) throw error;
+        if (error.status === 401) setUser(null);
+        // A rejected change was not saved. Get a new token so the person can
+        // press the button again. Never send the change again by ourselves.
+        if (error.status === 401 || error.code === "CSRF_REJECTED") {
+          await loadToken();
+        }
+        throw error;
+      }
+    },
+    [loadToken],
+  );
+
+  const refreshUser = useCallback(async () => {
+    const { data } = await api("/auth/me");
+    setUser(data);
+  }, [api]);
+
+  // Runs when the app opens, and again after "Reconnect to server".
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    async function connect() {
+      try {
+        await loadToken(signal);
+        setIsConnected(true);
+        const { data } = await request("/auth/me", { signal });
+        setUser(data);
+      } catch (error) {
+        if (signal.aborted) return;
+        // 401 only means that nobody is signed in yet.
+        if (error.status !== 401) {
+          setIsConnected(false);
+          setConnectionError(error.message);
+        }
+      }
+      if (!signal.aborted) setIsReady(true);
+    }
+    connect();
+    return () => controller.abort();
+  }, [attempt, loadToken]);
+
+  function reconnect() {
+    setIsReady(false);
+    setConnectionError("");
+    setAttempt((count) => count + 1);
+  }
+
+  // `action` is "login" or "register".
+  async function signIn(action, details) {
+    const { data } = await api("/auth/" + action, {
+      method: "POST",
+      body: JSON.stringify(details),
+    });
+    csrfToken.current = data.csrfToken;
+    await refreshUser();
+  }
+
+  async function signOut() {
+    await api("/auth/logout", { method: "POST" });
+    setUser(null);
+    await loadToken();
+  }
+
+  return {
+    user,
+    api,
+    isReady,
+    isConnected,
+    connectionError,
+    reconnect,
+    refreshUser,
+    signIn,
+    signOut,
+  };
+}

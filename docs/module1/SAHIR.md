@@ -20,7 +20,7 @@ see `docs/MODULE_1_TELEGRAM_DELIVERY.md`. Your own demonstration remains NOT_RUN
 7. Explain the frontend/API/model path and perform your own frontend/backend edit
    in an isolated practice copy. Run the affected requests/tests and explain them.
 
-Code: `client/src/TaskBoard.jsx` → `server/v1/tasks.js`, `channels.js`,
+Code: `client/src/features/tasks/` → `server/v1/tasks.js`, `channels.js`,
 `taskNotifications.js`, `telegram.js`, `server/worker.js` → Task, TaskNote, TaskEvent,
 NotificationJob/Attempt, ChannelLink and Acknowledgement in `server/v1/store.js`.
 

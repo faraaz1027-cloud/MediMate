@@ -36,7 +36,7 @@ Schema changes are additive: version previousVersionId, confirmedAt, confirmedBy
 
 ## Code to review and explain
 
-`server/v1/prescriptions.js` contains validation and transactional lifecycle routes; `store.js` supplies additive schema fields and session-aware list/remove operations. `client/src/PrescriptionReview.jsx` contains the editor, OCR lifecycle, explicit review, comparison/history and stale-response guards. `ValidatedForm.jsx` resolves indexed field paths. The existing App retains account/cabinet/task flows and delegates A1 to this panel.
+`server/v1/prescriptions.js` contains validation and transactional lifecycle routes; `store.js` supplies additive schema fields and session-aware list/remove operations. Since 17 December 2026, `client/src/features/prescriptions/` (before: `PrescriptionReview.jsx`) contains the editor, OCR lifecycle, explicit review, comparison/history and stale-response guards. `ValidatedForm.jsx` resolves indexed field paths. The existing App retains account/cabinet/task flows and delegates A1 to this panel.
 
 Ihfaz should personally review and contribute changes, explain revision/idempotency/authorization behavior, and practise changing an instruction field in React and its server validation. Do not present generated commits as his personal work. Faculty scope/ownership changes still require agreement; this implementation changes a technical contract only.
 

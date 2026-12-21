@@ -1,0 +1,76 @@
+/*
+  Every colour in the app. Each name has a light and a dark value, so a page
+  that only uses these names works in both modes.
+  Text has at least 4.5:1 contrast, and borders of controls at least 3:1.
+*/
+:root {
+  /* One typeface and five sizes: page title, subtitle, section, text, caption. */
+  --font: "Manrope Variable", system-ui, sans-serif;
+  --size-title: 30px;
+  --size-subtitle: 24px;
+  --size-section: 18px;
+  --size-text: 16px;
+  --size-caption: 14px;
+
+  color-scheme: light;
+  --page: #f5f8fc;
+  --card: #ffffff;
+  --ink: #14213d;
+  --muted: #51607a;
+  --line: #dce5f1;
+  --control: #7387a7;
+
+  --blue: #1d5fd1;
+  --blue-strong: #174ca8;
+  --blue-soft: #e8f0fd;
+  --blue-text: #174ca8;
+
+  --green: #15784a;
+  --green-strong: #105c39;
+  --green-soft: #e6f4ec;
+  --green-text: #146c43;
+
+  --amber: #b87503;
+  --amber-soft: #fdf3e0;
+  --amber-text: #8a5200;
+
+  --red: #b3261e;
+  --red-strong: #8f1d17;
+  --red-soft: #fdecea;
+  --red-text: #b3261e;
+
+  /* Text on a solid blue, green or red button. */
+  --on-solid: #ffffff;
+}
+
+:root[data-theme="dark"] {
+  /* "Onyx": near-black and neutral grey, with blue for actions. */
+  color-scheme: dark;
+  --page: #0c0c0d;
+  --card: #171718;
+  --ink: #f2f2f3;
+  --muted: #acacb1;
+  --line: #2b2b2e;
+  --control: #77777d;
+
+  --blue: #82b1fa;
+  --blue-strong: #a9c9fc;
+  --blue-soft: #1b2b45;
+  --blue-text: #a7c8fc;
+
+  --green: #5cc68f;
+  --green-strong: #84d9ac;
+  --green-soft: #15301f;
+  --green-text: #8cddb1;
+
+  --amber: #dfa643;
+  --amber-soft: #33280f;
+  --amber-text: #f3c87a;
+
+  --red: #f8958a;
+  --red-strong: #fcb6ae;
+  --red-soft: #3b1d1c;
+  --red-text: #fbb1a8;
+
+  --on-solid: #0c0c0d;
+}

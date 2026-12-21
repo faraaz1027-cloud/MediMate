@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import mongoose from "mongoose";
-import { createV1 } from "../v1/app.js";
-import { createRxNorm } from "../v1/rxnorm.js";
+import { createApi } from "../core/api.js";
+import { createRxNorm } from "../features/cabinet/rxnorm.js";
 import fs from "node:fs";
-import { db } from "../v1/store.js";
+import { getSections } from "../features/reports/pdf.js";
+import { db } from "../core/database.js";
 import { expectStatus as ok, syntheticPassword, seedDoseSchedule } from "../../verification/step27/fixture.mjs";
 
 test("Step 35 report counts, source projections, notes and private PDF",{timeout:90000},async t => {
@@ -20,7 +21,7 @@ test("Step 35 report counts, source projections, notes and private PDF",{timeout
     const ids = product === "2" ? ["161","1886"] : product === "3" ? ["5640"] : product === "4" ? [] : ["161"];
     return Response.json({relatedGroup:{rxcui:product,conceptGroup:[{tty:"IN",conceptProperties:ids.map(rxcui => ({rxcui,name:rxcui === "161" ? "acetaminophen" : rxcui === "1886" ? "caffeine" : "ibuprofen",tty:"IN",suppress:"N"}))}]}});
   }});
-  const app = express(); app.use("/api/v1",createV1({db,rxnorm:source,telegram:{enabled:false},now:()=>new Date(clock)}));
+  const app = express(); app.use("/api/v1",createApi({db,rxnorm:source,telegram:{enabled:false},now:()=>new Date(clock)}));
   const server = app.listen(0,"127.0.0.1"); await new Promise(r => server.once("listening",r));
   t.after(async () => {await new Promise(r => server.close(r)); await mongoose.connection.dropDatabase(); await mongoose.disconnect();});
   const base = `http://127.0.0.1:${server.address().port}/api/v1`;
@@ -65,6 +66,11 @@ test("Step 35 report counts, source projections, notes and private PDF",{timeout
     assert.equal(meta.snapshot.healthNotes.length,1);assert.equal(meta.snapshot.actions.length,2);assert.ok(meta.snapshot.doses.length);
     assert.equal(meta.snapshot.prescriptions.length,1);assert.equal(meta.snapshot.prescriptions[0].inclusion,"source_for_selected_doses");
     assert.ok(!JSON.stringify(meta).includes("PRIVATE HANDOVER TEXT"));assert.ok(!JSON.stringify(meta).includes("PRIVATE REFILL NOTE"));
+    assert.equal(meta.snapshot.actions[0].medicineText,"Synthetic C2 medicine");assert.equal(meta.snapshot.actions[0].actorName,"Synthetic B3 user");
+    // The printed lines have names and plain words, and no ID numbers.
+    const printed=getSections(meta.snapshot).flatMap(x=>x.rows.map(row=>row[1])).join("\n");
+    assert.match(printed,/Synthetic C2 medicine, .*: marked as taken by Synthetic B3 user/);
+    assert.doesNotMatch(printed,/[0-9a-f]{24}/);assert.ok(!printed.includes("occurrence"));
     const pdf=await owner.raw(p+"/report-exports/"+saved.id+"/content");assert.equal(pdf.status,200);assert.match(pdf.headers.get("content-type"),/application\/pdf/);assert.match(pdf.headers.get("cache-control"),/no-store/);
     const bytes=Buffer.from(await pdf.arrayBuffer());assert.equal(bytes.subarray(0,5).toString(),"%PDF-");
     const regenerated=ok(await owner.call("POST",p+"/report-exports",body),201);
@@ -88,7 +94,7 @@ test("Step 35 report counts, source projections, notes and private PDF",{timeout
     ok(await owner.call("GET",p+"/report-exports/"+saved.id),410);assert.equal((await owner.raw(p+"/report-exports/"+saved.id+"/content")).status,410);
   });
   await t.test("export limits, missing source and unsupported glyph errors leave no partial export",async()=>{
-    const before=await db.count("ReportExport",{}),version=await db.one("ScheduleVersion",{_id:seed.version.id});
+    const before=await db.count("ReportExport",{}),version=await db.findOne("ScheduleVersion",{_id:seed.version.id});
     await db.remove("ScheduleVersion",{_id:version._id});ok(await owner.call("POST",p+"/report-exports",body),503);await db.insert("ScheduleVersion",version);
     const unsupported=ok(await owner.call("POST",p+"/health-notes",{text:"Unsupported fixture \u{1F680}",recordedAt:seed.start.toISOString()}),201);
     ok(await owner.call("POST",p+"/report-exports",body),422);await db.remove("HealthNote",{_id:unsupported.id});
