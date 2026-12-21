@@ -6,7 +6,7 @@ import mongoose from 'mongoose';
 import {randomUUID} from 'node:crypto';
 import {createHttpApp} from '../../server/http-app.js';
 import {runtimeConfig} from '../../server/runtime-config.js';
-import {db} from '../../server/v1/store.js';
+import {db} from '../../server/core/database.js';
 const specs={
  sadat:{name:'Ihfaz Rashid Sadat',model:'Prescription',collection:'prescriptions',route:'prescriptions',field:'title',related:['prescriptions','prescriptionVersions','prescriptionInstructions']},
  faraaz:{name:'Faraaz Jamil Chowdhury',model:'CabinetItem',collection:'cabinetItems',route:'cabinet-items',field:'strengthText',related:['cabinetItems','cabinetRevisions','sourceRecords']},
@@ -38,7 +38,7 @@ export function runVivaCase(member){
   const beforeCounts=await counts();
   let r=await call('POST',base,payload('B'.repeat(limit+1)));assert.equal(r.status,422);assert.ok(r.body.error.fields.some(x=>x.path===spec.field));assert.deepEqual(await counts(),beforeCounts);
   observations.push({operation:'create',length:limit+1,status:r.status,noPartialDomainWrites:true});
-  const stored=await db.one(spec.model,{_id:saved.id});assert.equal(stored[spec.field].length,limit);
+  const stored=await db.findOne(spec.model,{_id:saved.id});assert.equal(stored[spec.field].length,limit);
   if(member!=='sadat'){
    const detail=(await call('GET',base+'/'+saved.id)).body.data;
    r=await call('PATCH',base+'/'+saved.id,{expectedRevision:stored.revision,[spec.field]:'C'.repeat(limit+1),...(member==='faraaz'?{reason:'Synthetic boundary exercise'}:{})});
@@ -50,7 +50,7 @@ export function runVivaCase(member){
   else assert.equal((await db.insert(spec.model,modelDocument))[spec.field].length,201);
   observations.push({operation:'Mongoose document insert',length:limit+1,rejectedByFieldValidator:mode==='modified'});
   await new Promise(r=>server.close(r));await start();
-  assert.equal((await call('GET',base+'/'+saved.id)).status,200);assert.equal((await db.one(spec.model,{_id:saved.id}))[spec.field].length,limit);
+  assert.equal((await call('GET',base+'/'+saved.id)).status,200);assert.equal((await db.findOne(spec.model,{_id:saved.id}))[spec.field].length,limit);
   r=await call('POST',base,payload('E'.repeat(limit+1)));assert.equal(r.status,422);
   const anonymous=await fetch(origin+'/api/v1'+base);assert.equal(anonymous.status,401);
   observations.push({operation:'after HTTP restart',persistedLength:limit,overlongStatus:r.status,anonymousReadStatus:anonymous.status});

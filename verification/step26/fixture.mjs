@@ -1,4 +1,4 @@
-import { createOpenFDA } from "../../server/v1/openfda.js";
+import { createOpenFDA } from "../../server/features/label-info/openfda.js";
 export const fixtureId = "11111111-1111-4111-8111-111111111111",
   wrongId = "22222222-2222-4222-8222-222222222222";
 export function fixtureLabel(id = fixtureId, rxcui = "198440") {

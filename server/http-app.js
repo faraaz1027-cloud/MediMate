@@ -1,125 +1,163 @@
+// Puts the website and the API together on one address.
+//
+// With one address, the browser sends the sign-in cookie by itself, and other
+// websites cannot use it.
 import fs from "node:fs";
 import path from "node:path";
 import express from "express";
-import { createV1 } from "./v1/app.js";
+import { createApi } from "./core/api.js";
 
-// One origin serves the compiled Vite app and authenticated API. This preserves
-// relative /api calls and SameSite=Lax cookies without cross-site CORS changes.
+// What our pages may load. The browser blocks everything else, also when someone
+// manages to put a script in a page.
+const CONTENT_RULES = [
+  "default-src 'self'",
+  // Reading a prescription photo (A1) uses Tesseract, which comes from jsDelivr.
+  "script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'",
+  "worker-src 'self' blob: https://cdn.jsdelivr.net",
+  "connect-src 'self' https://cdn.jsdelivr.net data: blob:",
+  "img-src 'self' data: blob:",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
+  // C4 shows a report that this page has loaded itself.
+  "frame-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+// Returns the app, and `finish`. Call `finish` after adding your own routes,
+// because it answers every address that nobody else has answered.
 export function createHttpApp({ db, config, readiness, services = {} }) {
   const app = express();
   app.disable("x-powered-by");
-  // Browser protections. OCR (Tesseract.js) loads its worker, WebAssembly and
-  // English language data from cdn.jsdelivr.net, so only that host is allowed.
-  const contentSecurityPolicy = [
-    "default-src 'self'",
-    "script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'",
-    "worker-src 'self' blob: https://cdn.jsdelivr.net",
-    "connect-src 'self' https://cdn.jsdelivr.net data: blob:",
-    "img-src 'self' data: blob:",
-    "style-src 'self' 'unsafe-inline'",
-    "font-src 'self' data:",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-  ].join("; ");
-  app.use((_req, res, next) => {
-    res.set({
-      "X-Content-Type-Options": "nosniff",
-      "X-Frame-Options": "DENY",
-      "Referrer-Policy": "no-referrer",
-      "Content-Security-Policy": contentSecurityPolicy,
-    });
-    next();
-  });
-  app.get("/api/health", async (_req, res) => {
-    let connected = false;
-    try {
-      connected = !!(await readiness());
-    } catch {}
-    res
-      .set("Cache-Control", "no-store")
-      .status(connected ? 200 : 503)
-      .json({ database: connected ? "connected" : "unavailable" });
-  });
+  app.use(addSafetyHeaders);
+  app.get("/api/health", createHealthCheck(readiness));
   app.use(
     "/api/v1",
-    createV1({
+    createApi({
       db,
       ...services,
       origins: config.origins,
       secure: config.production,
     }),
   );
-  // Optional development-only Step 10 notes are installed before this handler.
+
   function finish() {
-    app.use("/api", (_req, res) =>
-      res
-        .status(404)
-        .json({
-          error: { code: "NOT_FOUND", message: "API route not found." },
-        }),
-    );
-    if (config.serveClient) {
-      const index = path.join(config.clientDir, "index.html");
-      if (!fs.existsSync(index))
-        throw Error(
-          "Build the Vite client before starting with SERVE_CLIENT=true.",
-        );
-      // Negotiate precompressed public build assets only. API/private responses
-      // never enter this path. Keep identity/range requests on express.static.
-      app.use((req, res, next) => {
-        if (!/^\/assets\/[A-Za-z0-9_.-]+\.(js|css)$/.test(req.path)) return next();
-        res.vary('Accept-Encoding');
-        if (!['GET', 'HEAD'].includes(req.method) || req.headers.range ||
-            !req.acceptsEncodings('gzip') ||
-            !fs.existsSync(path.join(config.clientDir, req.path + '.gz'))) return next();
-        res.type(req.path.endsWith('.js') ? 'application/javascript' : 'text/css');
-        res.set('Content-Encoding', 'gzip');
-        const query = req.url.indexOf('?');
-        req.url = req.path + '.gz' + (query < 0 ? '' : req.url.slice(query));
-        next();
-      });
-      app.use(
-        express.static(config.clientDir, {
-          index: false,
-          setHeaders(res, file) {
-            res.set(
-              "Cache-Control",
-              file.includes(path.sep + "assets" + path.sep)
-                ? "public, max-age=31536000, immutable"
-                : "no-cache",
-            );
-          },
-        }),
-      );
-      app.get(/.*/, (req, res, next) => {
-        if (
-          path.extname(req.path) ||
-          /(^|\/)\./.test(req.path) ||
-          !req.accepts("html")
-        )
-          return next();
-        res.set("Cache-Control", "no-store").sendFile(index);
-      });
-    }
-    app.use((_req, res) =>
-      res
-        .status(404)
-        .json({ error: { code: "NOT_FOUND", message: "Route not found." } }),
-    );
-    app.use((error, _req, res, _next) => {
-      if (error.type === "entity.parse.failed")
-        return res.status(400).json({ error: "Invalid JSON." });
-      if (error.type === "entity.too.large")
-        return res.status(413).json({ error: "Request is too large." });
-      res
-        .status(503)
-        .json({
-          error: "Request unavailable. Check the connection and retry.",
-        });
-    });
+    app.use("/api", (_req, res) => sendNotFound(res, "API route not found."));
+    if (config.serveClient) addWebsite(app, config.clientDir);
+    app.use((_req, res) => sendNotFound(res, "Route not found."));
+    app.use(sendError);
     return app;
   }
+
   return { app, finish };
+}
+
+// --- Answers that every address can give ---------------------------------------
+
+function addSafetyHeaders(_req, res, next) {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": CONTENT_RULES,
+  });
+  next();
+}
+
+// Says whether the server and its database work. Hosting services ask this.
+function createHealthCheck(isReady) {
+  return async (_req, res) => {
+    let isConnected = false;
+    try {
+      isConnected = Boolean(await isReady());
+    } catch {
+      // Not connected, which is the answer.
+    }
+    res
+      .set("Cache-Control", "no-store")
+      .status(isConnected ? 200 : 503)
+      .json({ database: isConnected ? "connected" : "unavailable" });
+  };
+}
+
+function sendNotFound(res, message) {
+  res.status(404).json({ error: { code: "NOT_FOUND", message } });
+}
+
+// Express knows that this handles errors, because it has four parameters.
+function sendError(error, _req, res, _next) {
+  if (error.type === "entity.parse.failed") {
+    res.status(400).json({ error: "Invalid JSON." });
+  } else if (error.type === "entity.too.large") {
+    res.status(413).json({ error: "Request is too large." });
+  } else {
+    res.status(503).json({
+      error: "Request unavailable. Check the connection and retry.",
+    });
+  }
+}
+
+// --- The website ---------------------------------------------------------------
+
+// `folder` has the result of `npm run build`.
+function addWebsite(app, folder) {
+  const startPage = path.join(folder, "index.html");
+  if (!fs.existsSync(startPage)) {
+    throw new Error(
+      "Build the Vite client before starting with SERVE_CLIENT=true.",
+    );
+  }
+  app.use(createSmallFileSender(folder));
+  app.use(
+    express.static(folder, {
+      index: false,
+      setHeaders(res, file) {
+        // Vite gives a changed file a new name, so a browser can keep it forever.
+        const isAsset = file.includes(`${path.sep}assets${path.sep}`);
+        res.set(
+          "Cache-Control",
+          isAsset ? "public, max-age=31536000, immutable" : "no-cache",
+        );
+      },
+    }),
+  );
+  // All pages are one file. The browser reads the rest of the address itself.
+  app.get(/.*/, (req, res, next) => {
+    const isFile = path.extname(req.path) || /(^|\/)\./.test(req.path);
+    if (isFile || !req.accepts("html")) {
+      next();
+      return;
+    }
+    res.set("Cache-Control", "no-store").sendFile(startPage);
+  });
+}
+
+// The build also makes a compressed copy (.gz) of every script and style, which
+// loads faster. Browsers that can unpack it get that copy.
+function createSmallFileSender(folder) {
+  return (req, res, next) => {
+    const isAsset = /^\/assets\/[A-Za-z0-9_.-]+\.(js|css)$/.test(req.path);
+    if (!isAsset) {
+      next();
+      return;
+    }
+    res.vary("Accept-Encoding");
+    const canSendSmall =
+      ["GET", "HEAD"].includes(req.method) &&
+      !req.headers.range &&
+      req.acceptsEncodings("gzip") &&
+      fs.existsSync(path.join(folder, `${req.path}.gz`));
+    if (canSendSmall) {
+      const isScript = req.path.endsWith(".js");
+      res.type(isScript ? "application/javascript" : "text/css");
+      res.set("Content-Encoding", "gzip");
+      // express.static, the next step, now finds the compressed copy.
+      const searchStart = req.url.indexOf("?");
+      const searchPart = searchStart < 0 ? "" : req.url.slice(searchStart);
+      req.url = `${req.path}.gz${searchPart}`;
+    }
+    next();
+  };
 }

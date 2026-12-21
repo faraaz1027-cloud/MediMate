@@ -4,10 +4,10 @@ import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import { createHttpApp } from "../http-app.js";
 import { runtimeConfig } from "../runtime-config.js";
-import { db } from "../v1/store.js";
-import { createRxNorm } from "../v1/rxnorm.js";
-import { createTelegram } from "../v1/telegram.js";
-import { createDoseWorker } from "../v1/doseReminders.js";
+import { db } from "../core/database.js";
+import { createRxNorm } from "../features/cabinet/rxnorm.js";
+import { createTelegram } from "../core/telegram.js";
+import { createDoseWorker } from "../features/doses/reminders.js";
 import {
   openFDAFixture,
   fixtureLabel,

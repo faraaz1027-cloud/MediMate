@@ -1,9 +1,9 @@
 // Test-only process harness. It never constructs the Telegram adapter or sends
 // to a public host. Phase gates make actual process-crash boundaries observable.
 import mongoose from 'mongoose';
-import { db } from '../../v1/store.js';
-import { createDoseWorker } from '../../v1/doseReminders.js';
-import { TelegramError } from '../../v1/telegram.js';
+import { db } from '../../core/database.js';
+import { createDoseWorker } from '../../features/doses/reminders.js';
+import { TelegramError } from '../../core/telegram.js';
 
 let calls = 0;
 const now = () => new Date(process.env.SYNTHETIC_NOW);

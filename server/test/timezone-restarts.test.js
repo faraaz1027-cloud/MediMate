@@ -5,10 +5,10 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import mongoose from 'mongoose';
-import { db } from '../v1/store.js';
-import { createV1 } from '../v1/app.js';
-import { createDoseWorker } from '../v1/doseReminders.js';
-import { generateOccurrences } from '../v1/schedule-time.js';
+import { db } from '../core/database.js';
+import { createApi } from '../core/api.js';
+import { createDoseWorker } from '../features/doses/reminders.js';
+import { generateOccurrences } from '../features/schedules/dose-times.js';
 import { seedDoseSchedule, expectStatus as ok, syntheticPassword } from '../../verification/step27/fixture.mjs';
 
 test('Step 28 timezone, delayed execution and actual process restart integration', {timeout: 120000}, async t => {
@@ -21,7 +21,7 @@ test('Step 28 timezone, delayed execution and actual process restart integration
     sendDoseNotice:async()=>({messageId:String(++calls)})};
   const worker = () => createDoseWorker({db, telegram, now});
   async function start() {
-    const app = express(); app.use('/api/v1', createV1({db,telegram,now}));
+    const app = express(); app.use('/api/v1', createApi({db,telegram,now}));
     server = app.listen(0,'127.0.0.1');
     await new Promise(r=>server.once('listening',r));
     base = `http://127.0.0.1:${server.address().port}/api/v1`;
@@ -115,7 +115,7 @@ test('Step 28 timezone, delayed execution and actual process restart integration
     clock=new Date(ctx.seed.start.getTime()+1000);
     await childPass({stopAt:'queue_transaction_open'});
     assert.equal(await db.count('DoseReminderJob',{patientId:ctx.patientId}),0);
-    assert.equal((await db.one('DoseOccurrence',{_id:ctx.dose.id})).reminderQueuedRevision,undefined);
+    assert.equal((await db.findOne('DoseOccurrence',{_id:ctx.dose.id})).reminderQueuedRevision,undefined);
     await childPass({stopAt:'queue_committed',tz:'America/New_York'});
     assert.equal(await db.count('DoseReminderJob',{patientId:ctx.patientId}),1);
     assert.equal((await detail(ctx)).reminders[0].status,'pending');

@@ -14,6 +14,7 @@ for(const name of files){
   const rules=[
     ['bot credential',/\b\d{8,12}:[A-Za-z0-9_-]{30,}\b/g],
     ['GitHub credential',/\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})\b/g],
+    ['Groq credential',/\bgsk_[A-Za-z0-9]{20,}\b/g],
     ['private key',/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g],
     ['database credential',/mongodb(?:\+srv)?:\/\/[^\s"'<>]*:[^\s"'<>]*@/g],
     ['session cookie',/medimate_session=[A-Za-z0-9_-]{20,}/g],

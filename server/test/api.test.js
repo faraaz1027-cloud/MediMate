@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import mongoose from "mongoose";
-import { createV1 } from "../v1/app.js";
-import { db } from "../v1/store.js";
+import { createApi } from "../core/api.js";
+import { db } from "../core/database.js";
 
 // Uses a fresh database in the provided test replica set; never drops the supplied database.
 const uri = process.env.MONGODB_TEST_URI;
@@ -23,7 +23,7 @@ test(
     let server, base;
     async function start() {
       const app = express();
-      app.use("/api/v1", createV1({ db }));
+      app.use("/api/v1", createApi({ db }));
       server = app.listen(0, "127.0.0.1");
       await new Promise((r) => server.once("listening", r));
       base = `http://127.0.0.1:${server.address().port}/api/v1`;

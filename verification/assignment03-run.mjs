@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { createV1 } from "../server/v1/app.js";
-import { db } from "../server/v1/store.js";
+import { createApi } from "../server/core/api.js";
+import { db } from "../server/core/database.js";
 import { members, build } from "./assignment03.mjs";
-import { createRxNorm } from "../server/v1/rxnorm.js";
+import { createRxNorm } from "../server/features/cabinet/rxnorm.js";
 import { openFDAFixture } from "./step26/fixture.mjs";
 
 const serverRequire = createRequire(new URL("../server/package.json", import.meta.url));
@@ -34,7 +34,7 @@ try {
   await db.init();
   for (const member of members.filter((m) => !live || m.port === 1205)) {
     const app = express();
-    app.use("/api/v1",createV1({ db, telegram:{enabled:false},
+    app.use("/api/v1",createApi({ db, telegram:{enabled:false},
       ...(live ? {} : {rxnorm, openfda:openFDAFixture().adapter}),
     }));
     const server = await new Promise((resolve,reject) => {

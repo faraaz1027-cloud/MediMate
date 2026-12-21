@@ -6,7 +6,7 @@ import express from "express";
 import {randomUUID} from "node:crypto";
 import {createHttpApp} from "../../server/http-app.js";
 import {runtimeConfig} from "../../server/runtime-config.js";
-import {db} from "../../server/v1/store.js";
+import {db} from "../../server/core/database.js";
 const require=createRequire(new URL("../step18/package.json",import.meta.url));
 const {MongoMemoryReplSet}=require("mongodb-memory-server");
 const replica=await MongoMemoryReplSet.create({binary:{version:"7.0.24"},replSet:{count:1}});
