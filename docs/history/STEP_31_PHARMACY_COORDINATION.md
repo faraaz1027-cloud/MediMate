@@ -15,12 +15,12 @@ Ihfaz Rashid Sadat owns A4. The implementation builds on the Step 30 inventory/c
 - Selection tokens bind the exact server-returned snapshot to a user and patient for ten minutes. A process restart requires a fresh search before the first save. A committed idempotency receipt can replay after expiration. Each patient has one current preferred listing. After 24 hours, it remains viewable and requires a fresh search before a new task can use it.
 - The list revision and single link prevent competing submissions from creating another collection task. The task, C1 creation event, notification job, checklist link, audit and idempotency receipt commit together. The task keeps its public listing snapshot if the preference changes later.
 
-[Data model](STEP_15_DATA_MODEL.md) · [API contracts](STEP_16_API_CONTRACTS.md)
+[Data model](../reference/DATA_MODEL.md) · [API contracts](../reference/API.md)
 
 ## Lab evidence
 
-Run `node verification/step31/live.mjs` for a single Overpass request using a public area in Dhaka. Save the response status, count, retrieval time and public listing link. The configured public endpoint returned HTTP 406 or timed out during these attempts. A successful live listing from the configured endpoint remains open. [Live attempt evidence](evidence/step31-live.json)
+Run `node verification/step31/live.mjs` for a single Overpass request using a public area in Dhaka. Save the response status, count, retrieval time and public listing link. The configured public endpoint returned HTTP 406 or timed out during these attempts. A successful live listing from the configured endpoint remains open. [Live attempt evidence](../evidence/step31-live.json)
 
-The Vite production build and 128 API/provider tests passed. The controlled API suite runs the real routes against MongoDB and exercises a returned listing, no results, timeout, stale and tampered selections, permission checks, concurrent assignment and rollback. The production-bundle DOM scenario passed with a denied-location fixture and completes the A3 → A4 → C1 workflow with a controlled provider response. Browser layout and accessibility still require manual verification. [API evidence](evidence/step31-api.json) · [DOM evidence](evidence/step31-dom.json)
+The Vite production build and 128 API/provider tests passed. The controlled API suite runs the real routes against MongoDB and exercises a returned listing, no results, timeout, stale and tampered selections, permission checks, concurrent assignment and rollback. The production-bundle DOM scenario passed with a denied-location fixture and completes the A3 → A4 → C1 workflow with a controlled provider response. Browser layout and accessibility still require manual verification. [API evidence](../evidence/step31-api.json) · [DOM evidence](../evidence/step31-dom.json)
 
 Ihfaz should show his own contribution, the successful live request, the denied-location fallback and the task linked to the A3 checklist. For the live edits, explain the allowed upstream query and the transaction boundary in Express, then change a visible loading or result state in the React screen. Step 29's deployment gate remains open.

@@ -1,6 +1,6 @@
 # Review-only web configuration. Apply after the feature stack is reviewed/merged.
 # Does not provision MongoDB or an always-running reminder worker.
-# No paid services are declared. See docs/STEP_29_DEPLOYMENT_MODULE2.md.
+# No paid services are declared. See docs/history/STEP_29_DEPLOYMENT_MODULE2.md.
 services:
   - type: web
     name: medimate-module2-web

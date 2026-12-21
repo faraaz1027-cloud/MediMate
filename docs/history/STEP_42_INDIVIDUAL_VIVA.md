@@ -12,9 +12,9 @@ must be genuine. Codex's reference run cannot supply those human results.
 
 ## Member sheets
 
-- [Ihfaz Rashid Sadat A1 to A4](viva/SADAT.md)
-- [Faraaz Jamil Chowdhury B1 to B4](viva/FARAAZ.md)
-- [Sahir Jawad Chowdhury C1 to C5](viva/SAHIR.md)
+- [Ihfaz Rashid Sadat A1 to A4](../viva/SADAT.md)
+- [Faraaz Jamil Chowdhury B1 to B4](../viva/FARAAZ.md)
+- [Sahir Jawad Chowdhury C1 to C5](../viva/SAHIR.md)
 
 Start with the member's workflow and source tour. Have a teammate ask the questions
 without reading the answer cues aloud. Then close the reference solution and make

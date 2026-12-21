@@ -34,7 +34,7 @@ shutil.copy2(REVIEW/'reference-changes.json',EVIDENCE/'reference-changes.json')
 
 (OUT/'docs/viva').mkdir(parents=True,exist_ok=True)
 for f in (ROOT/'docs/viva').glob('*.md'):shutil.copy2(f,OUT/'docs/viva'/f.name)
-shutil.copy2(ROOT/'docs/STEP_42_INDIVIDUAL_VIVA.md',OUT/'docs/STEP_42_INDIVIDUAL_VIVA.md')
+shutil.copy2(ROOT/'docs/history/STEP_42_INDIVIDUAL_VIVA.md',OUT/'docs/history/STEP_42_INDIVIDUAL_VIVA.md')
 shutil.copytree(ROOT/'verification/step42',OUT/'verification/step42',dirs_exist_ok=True)
 shutil.copytree(EVIDENCE,OUT/'Evidence',dirs_exist_ok=True)
 shutil.copytree(REVIEW/'Reference',OUT/'Reference',dirs_exist_ok=True)
@@ -57,7 +57,7 @@ with (OUT/'Source_Map.csv').open('w',newline='',encoding='utf-8-sig') as stream:
             writer.writerow([owner,layer,name,line,'Reference exercise only; canonical code unchanged'])
 (OUT/'START_HERE.md').write_text('''# MediMate Step 42 viva preparation
 
-Read docs/STEP_42_INDIVIDUAL_VIVA.md, then the member sheet in docs/viva.
+Read docs/history/STEP_42_INDIVIDUAL_VIVA.md, then the member sheet in docs/viva.
 
 All human checks in Assessment_Record.csv start NOT_RUN. These are practice checks,
 not a faculty rubric. Do not claim the assistant reference tests as a student pass.
@@ -95,11 +95,11 @@ with zipfile.ZipFile(archive) as z:
     assert z.testzip() is None
     for item in manifest:assert hashlib.sha256(z.read('MediMate_Step42_Viva_Pack/'+item['path'])).hexdigest()==item['sha256']
 archive.with_suffix('.sha256').write_text(sha(archive)+'  '+archive.name+'\n',encoding='utf-8')
-(REVIEW/'README.txt').write_text('Step 42 reference rehearsal\nCanonical application unchanged.\n'+str(archive)+'\n'+str(ROOT/'docs/STEP_42_INDIVIDUAL_VIVA.md')+'\n3 baseline API cases and 190 modified backend tests passed; build and compiled input/UI checks passed.\nReference solutions are applied ONLY in Rehearsal_Source. See each member sheet and NOT_RUN human assessment record.\nNo student pass, individual contribution/commit, Jira action or live Telegram/provider delivery is claimed.\nNext numbered step: Step 43 readiness audit, retaining outstanding gates.\n',encoding='utf-8')
+(REVIEW/'README.txt').write_text('Step 42 reference rehearsal\nCanonical application unchanged.\n'+str(archive)+'\n'+str(ROOT/'docs/history/STEP_42_INDIVIDUAL_VIVA.md')+'\n3 baseline API cases and 190 modified backend tests passed; build and compiled input/UI checks passed.\nReference solutions are applied ONLY in Rehearsal_Source. See each member sheet and NOT_RUN human assessment record.\nNo student pass, individual contribution/commit, Jira action or live Telegram/provider delivery is claimed.\nNext numbered step: Step 43 readiness audit, retaining outstanding gates.\n',encoding='utf-8')
 start=BASE/'START_HERE.md';text=start.read_text(encoding='utf-8')
 entry='''
 ## Step 42 viva preparation — 21 November 2026
-Branch: feature/step42-viva-rehearsal. Guide and three individual sheets: Source/docs/STEP_42_INDIVIDUAL_VIVA.md and Source/docs/viva. Reference rehearsal: Support/Step42_Review/Rehearsal_Source. Three isolated frontend/API/Mongoose field-limit exercises passed 3 baseline cases, 190 modified backend tests, Vite build and compiled-input/UI integration on Node 24.22.3. All canonical client/server hashes are unchanged. Pack: MediMate_Step42_Viva_Pack.zip and .sha256, including answer-key patches, source anchors, reference transcripts and a human assessment record with NOT_RUN entries. No student demonstration, individual commit/Jira action or faculty pass is claimed. Human viva/live edits and live/deployment/faculty gates remain open. Next numbered step: Step 43 final readiness audit.
+Branch: feature/step42-viva-rehearsal. Guide and three individual sheets: Source/docs/history/STEP_42_INDIVIDUAL_VIVA.md and Source/docs/viva. Reference rehearsal: Support/Step42_Review/Rehearsal_Source. Three isolated frontend/API/Mongoose field-limit exercises passed 3 baseline cases, 190 modified backend tests, Vite build and compiled-input/UI integration on Node 24.22.3. All canonical client/server hashes are unchanged. Pack: MediMate_Step42_Viva_Pack.zip and .sha256, including answer-key patches, source anchors, reference transcripts and a human assessment record with NOT_RUN entries. No student demonstration, individual commit/Jira action or faculty pass is claimed. Human viva/live edits and live/deployment/faculty gates remain open. Next numbered step: Step 43 final readiness audit.
 '''
 if '## Step 42 viva preparation' not in text:start.write_text(text+entry,encoding='utf-8')
 print(json.dumps({'archive':str(archive),'bytes':archive.stat().st_size,'sha256':sha(archive),'canonicalApplicationHashesUnchanged':len(baseline['files']),'referenceBackendTestsPassed':190,'humanChecks':'NOT_RUN','files':len(manifest)},indent=2))

@@ -27,7 +27,7 @@
 
 **Teaching objective.** A functional requirement says what business task the system performs or what information it retains. Nonfunctional requirements describe operational, performance, security, cultural or political characteristics. The slides distinguish business requirements in a system request from detailed functional requirements in analysis, later translated into technical requirements. The lab project asks for **functional requirements only** in its functional-requirements assignment. This does not prevent security/performance discussion in design, testing and the final report.
 
-**Lab format.** Name a function, then number its subrequirements (e.g., 1.1, 1.2). Describe actions and retained information in user-facing terms. For MediMate, use A1–C5 consistently, clear actors, triggers, validation, stored data and outcome. `docs/REQUIREMENTS.md` and `docs/STEP_11_ACCEPTANCE.md` are the current baseline; faculty-approved wording and template take priority.
+**Lab format.** Name a function, then number its subrequirements (e.g., 1.1, 1.2). Describe actions and retained information in user-facing terms. For MediMate, use A1–C5 consistently, clear actors, triggers, validation, stored data and outcome. `docs/reference/REQUIREMENTS.md` and `docs/history/STEP_11_ACCEPTANCE.md` are the current baseline; faculty-approved wording and template take priority.
 
 **Codex evidence:** every feature has a distinct real workflow, database state and acceptance cases. No authentication or generic profile screen is passed off as an assessed feature.
 
@@ -75,11 +75,11 @@ The 41-page CollegeSpace PDF shows a **sample structure**: title/team and table 
 
 | Course evidence | Where to maintain it |
 |---|---|
-| Functional requirements and acceptance | `docs/REQUIREMENTS.md`, `docs/STEP_11_ACCEPTANCE.md` |
-| System request/feasibility | `docs/STEP_12_SYSTEM_REQUEST_FEASIBILITY.md` |
-| Architecture/data/API | `docs/STEP_13_DESIGN_MODELS.md`, `docs/STEP_15_DATA_MODEL.md`, `docs/STEP_16_API_CONTRACTS.md` |
-| Figma submission | `docs/STEP_14_DESIGN_SUBMISSION.md` and linked Figma/Word deliverable |
-| API proof | `docs/STEP_17_API_IMPLEMENTATION.md`, real Postman results |
+| Functional requirements and acceptance | `docs/reference/REQUIREMENTS.md`, `docs/history/STEP_11_ACCEPTANCE.md` |
+| System request/feasibility | `docs/history/STEP_12_SYSTEM_REQUEST_FEASIBILITY.md` |
+| Architecture/data/API | `docs/history/STEP_13_DESIGN_MODELS.md`, `docs/reference/DATA_MODEL.md`, `docs/reference/API.md` |
+| Figma submission | `docs/history/STEP_14_DESIGN_SUBMISSION.md` and linked Figma/Word deliverable |
+| API proof | `docs/history/STEP_17_API_IMPLEMENTATION.md`, real Postman results |
 | Git evidence | Feature branches, individual commits and PRs in the current repo |
 | Deployment/report | Real deployment evidence or explicit unresolved status; measured DevTools results and user manual |
 

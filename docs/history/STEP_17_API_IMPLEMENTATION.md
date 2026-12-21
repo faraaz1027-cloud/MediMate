@@ -43,7 +43,7 @@ Task (replace the assignee ID with the registered owner/caregiver ID):
 {"title":"Review handover","assigneeUserId":"0123456789abcdef01234567","type":"general","dueAtUTC":"2026-11-02T17:00:00Z","handoverNote":"Synthetic example"}
 ```
 
-POST prescription returns `{data:{prescription,draftVersion:{instructions:[...]}}}`. Other creates return `{data:resource}`. New creation returns 201; an identical idempotent replay returns 200 and the same resource. Changed input with the same key returns 409. Unknown fields are rejected, including client-supplied owner/patient/state fields. Decimal quantities serialize as strings. See the [full target contract](STEP_16_API_CONTRACTS.md) for the shared error envelope and later routes.
+POST prescription returns `{data:{prescription,draftVersion:{instructions:[...]}}}`. Other creates return `{data:resource}`. New creation returns 201; an identical idempotent replay returns 200 and the same resource. Changed input with the same key returns 409. Unknown fields are rejected, including client-supplied owner/patient/state fields. Decimal quantities serialize as strings. See the [full target contract](../reference/API.md) for the shared error envelope and later routes.
 
 ## Persistence and atomicity
 
@@ -85,7 +85,7 @@ npm run test:api
 
 The suite creates and deletes its own randomly named `medimate_test_*` database. It never drops the database named in the URI. Supply a local test instance with permission to create a temporary database. Missing configuration fails with a clear instruction rather than silently skipping tests.
 
-Import [MediMate_Step17.postman_collection.json](../postman/MediMate_Step17.postman_collection.json) into Postman. Set baseUrl to `http://127.0.0.1:3001/api/v1`, keep cookies enabled and run the complete collection in order. It registers a fresh synthetic account, captures patient/user/CSRF variables and exercises all six APIs, three idempotent replays, validation and cross-patient denial. Remove or retain this synthetic account according to your local demonstration needs. For a command-line run:
+Import [MediMate_Step17.postman_collection.json](../../postman/MediMate_Step17.postman_collection.json) into Postman. Set baseUrl to `http://127.0.0.1:3001/api/v1`, keep cookies enabled and run the complete collection in order. It registers a fresh synthetic account, captures patient/user/CSRF variables and exercises all six APIs, three idempotent replays, validation and cross-patient denial. Remove or retain this synthetic account according to your local demonstration needs. For a command-line run:
 ```powershell
 npx newman run postman/MediMate_Step17.postman_collection.json --env-var baseUrl=http://127.0.0.1:3001/api/v1
 ```
@@ -96,7 +96,7 @@ The acceptance suite and Postman collection were executed against real MongoDB 7
 
 - Acceptance suite: 11 behavioral subtests plus their parent test passed (12 reported tests), zero failures/skips. Covers sessions, CSRF/origin checks, patient scope, six route persistence, duplicate/conflicting requests, concurrent duplication, invalid inputs, permission revocation, pagination, API restart, logout/login and transaction rollback.
 - Postman/Newman: 13 requests and 37 assertions passed, zero failures. Database counts after the run were one prescription, one draft version, one instruction, one cabinet item, one task and one task event despite replaying each create.
-- [Acceptance output](evidence/step17-api-tests.txt) and [sanitized Newman report](evidence/step17-postman-newman.json) contain the actual results. Session cookies, credentials and response bodies are excluded from the published report.
+- [Acceptance output](../evidence/step17-api-tests.txt) and [sanitized Newman report](../evidence/step17-postman-newman.json) contain the actual results. Session cookies, credentials and response bodies are excluded from the published report.
 
 This is automated Postman-collection evidence, not a screenshot of the Postman desktop application. If faculty explicitly requires desktop screenshots, run the included collection locally and capture the request, response and Tests pane for each allocated API. Individual student explanations and contribution evidence remain each member's responsibility.
 

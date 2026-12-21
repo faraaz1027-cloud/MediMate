@@ -12,10 +12,10 @@
 ## Responsibilities
 - Ihfaz Rashid Sadat: A1–A4.
 - Faraaz Jamil Chowdhury: B1–B4.
-- Sahir Jawad Chowdhury: C1–C5.
+- Sahir Jawad Chowdhury: C1–C4.
 - Shared: authentication, integration, documentation and final demonstration.
 
-GitHub handles for Sadat and Sahir and invitation acceptance are not yet verified. Do not attribute assistant-generated setup commits to individual members as evidence of their implementation.
+Do not attribute assistant-generated setup commits to individual members as evidence of their implementation.
 
 ## Definition of done
 A feature is done when its acceptance criteria work, data persists, backend permissions and failure states are checked, relevant documentation is current, and its owner can explain and modify the code.

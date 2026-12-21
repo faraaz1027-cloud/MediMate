@@ -108,7 +108,7 @@ def finish():
     assert len(features)==13
     tests=dict(zip(['A1','A2','A3','A4','B1','B2','B3','B4','C1','C2','C3','C4','C5'],['prescriptions','schedules','inventory','pharmacies','cabinet','information-cards','ingredient-reviews','educational-answers','tasks','doses','followups','reports','sos']))
     for row in features:
-        row['Step11_criteria']='Source/docs/STEP_11_ACCEPTANCE.md (table row '+row['ID']+'; shared conditions apply)'
+        row['Step11_criteria']='Source/docs/history/STEP_11_ACCEPTANCE.md (table row '+row['ID']+'; shared conditions apply)'
         row['Focused_regression']='Source/server/test/'+tests[row['ID']]+'.test.js'
         assert (ROOT/'server/test'/(tests[row['ID']]+'.test.js')).is_file()
         for n in row['Code_components_and_modules'].split('; '): assert (ROOT/n).is_file(),n
@@ -149,10 +149,10 @@ def finish():
     human_pending=sum(r['Human_status']=='NOT_RUN' for r in assessment)
     git_files={'Git_Status.txt':['status','--short'],'Git_History.txt':['log','--all','-50','--format=%h %ad %an %s','--date=iso-strict'],'Git_Refs.txt':['show-ref'],'Working_Source.patch':['diff','--binary','HEAD']}
     for filename,args in git_files.items(): (OUT/filename).write_bytes(git(*args))
-    guide=(ROOT/'docs/STEP_43_FINAL_READINESS.md').read_text(encoding='utf-8')
+    guide=(ROOT/'docs/history/STEP_43_FINAL_READINESS.md').read_text(encoding='utf-8')
     guide=re.sub(r'\((([A-Z][A-Z_0-9]+)\.md)\)',r'(Source/docs/\1)',guide)
     (OUT/'Final_Readiness.md').write_text(guide,encoding='utf-8')
-    shutil.copy2(ROOT/'docs/STEP_43_SUBMISSION_CHECKLIST.md',OUT/'Submission_Checklist.md')
+    shutil.copy2(ROOT/'docs/history/STEP_43_SUBMISSION_CHECKLIST.md',OUT/'Submission_Checklist.md')
     shutil.copy2(BASE/'START_HERE.md',OUT/'Delivery_Start_Here.md')
     shutil.copy2(EVIDENCE/'github-review.json',OUT/'GitHub_Review.json')
     validation={'at':datetime.now(timezone.utc).isoformat(),'localDate':'2026-11-21 Asia/Dhaka','branch':git('branch','--show-current').decode().strip(),'baseCommit':git('rev-parse','HEAD').decode().strip(),'finalSubmissionReady':False,'submitted':False,'canonicalRuntimeFilesMatchedStep41':candidate['matchedFreshInstallRuntimeFiles'],'canonicalApplicationFilesMatchedStep42':candidate['matchedCanonicalApplicationFiles'],'candidateDependenciesReusedFromStep41':True,'newFreshInstall':False,'backendPassed':187,'backendFailed':0,'backendSkipped':0,'buildPassed':True,'compiledUiPassed':True,'connectedCheckpoints':14,'httpExchanges':81,'controlledProvidersOnly':True,'freshConnectedScenarioRunAt':scenario['runAt'],'featureRows':len(features),'captureCounts':{m:c for m,c,_ in members},'capturesEmbeddedAndHashVerified':59,'datedDocumentationIndexedFilesMatched':len(index),'datedArchivesChecksumAndCrcPassed':3,'humanAssessmentNotRunRows':human_pending,'humanFinalDemo':'NOT_RUN','deadline':'UNKNOWN','submissionPortal':'UNKNOWN','deploymentOrFacultyException':'PENDING_CONFIRMATION','newHostedCiRun':False,'newPostmanUiScreenshots':False,'offDeviceRestore':'NOT_RUN','noApplicationChangesInStep43':True}

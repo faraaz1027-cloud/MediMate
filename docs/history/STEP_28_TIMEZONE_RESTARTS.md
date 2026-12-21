@@ -48,7 +48,7 @@ No stock implementation exists, so tests verify **absence** of stock effects rat
 
 ## Validation and reproduction
 
-Local Windows / Node 26.13.0 / MongoDB 7.0.24 replica set: **109 API/provider tests pass**, zero failures/skips, including all Step 28 cases and earlier regressions. Production Vite build and production-bundle DOM integration pass with the existing four persisted dose-action records. No new layout/browser/performance measurement is claimed in this backend audit; Step 27 contains the actual desktop/mobile inspection. [Evidence index](evidence/step28-validation.json), [API log](evidence/step28-api-tests.txt), [build log](evidence/step28-build.txt), [DOM log](evidence/step28-dom-tests.txt) and [reproduced defect](evidence/step28-before-fix.json) are retained. Existing Step 27 Postman proof remains in its own evidence; it was not presented as a new Step 28 run.
+Local Windows / Node 26.13.0 / MongoDB 7.0.24 replica set: **109 API/provider tests pass**, zero failures/skips, including all Step 28 cases and earlier regressions. Production Vite build and production-bundle DOM integration pass with the existing four persisted dose-action records. No new layout/browser/performance measurement is claimed in this backend audit; Step 27 contains the actual desktop/mobile inspection. [Evidence index](../evidence/step28-validation.json), [API log](../evidence/step28-api-tests.txt), [build log](../evidence/step28-build.txt), [DOM log](../evidence/step28-dom-tests.txt) and [reproduced defect](../evidence/step28-before-fix.json) are retained. Existing Step 27 Postman proof remains in its own evidence; it was not presented as a new Step 28 run.
 
 ```sh
 npm ci

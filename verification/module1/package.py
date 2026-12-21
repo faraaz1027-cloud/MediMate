@@ -47,7 +47,7 @@ for slug,short,student,feature,port,count,component,api in members:
     copy(original,member_dir/'Assignment03_Reference'/original.name)
     report=BASE/f'Members/{slug}/MediMate_Assignment03_{slug}_Revised_Final.docx'
     copy(report,member_dir/'Assignment03_Reference'/report.name)
-    copy(ROOT/f'docs/module1/{short.upper()}.md',member_dir/'WALKTHROUGH.md')
+    copy(ROOT/f'docs/history/module1/{short.upper()}.md',member_dir/'WALKTHROUGH.md')
     with zipfile.ZipFile(report) as z:
         embedded={hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if n.startswith('word/media/')}
     member_captures=[c for c in all_captures if c['Member']==slug and c['Request'].startswith(feature+'-')]
@@ -74,11 +74,11 @@ if not (OUT/'Human_Assessment.csv').exists():
     else:write_csv(OUT/'Human_Assessment.csv',assessment)
 dump(OUT/'Member_Verification.json',member_audit)
 
-guide=(ROOT/'docs/MODULE_1_SUBMISSION_GUIDE.md').read_text(encoding='utf-8').replace('(STEP_23_CAREGIVER_TASKS.md)','(Reference_Docs/STEP_23_CAREGIVER_TASKS.md)')
+guide=(ROOT/'docs/history/MODULE_1_SUBMISSION_GUIDE.md').read_text(encoding='utf-8').replace('(STEP_23_CAREGIVER_TASKS.md)','(Reference_Docs/STEP_23_CAREGIVER_TASKS.md)')
 (OUT/'START_HERE.md').write_text(guide,encoding='utf-8')
-copy(ROOT/'docs/MODULE_1_PREPARATION_PROGRESS.md',OUT/'Preparation_Progress.md')
+copy(ROOT/'docs/history/MODULE_1_PREPARATION_PROGRESS.md',OUT/'Preparation_Progress.md')
 if VERIFIED:
-    copy(ROOT/'docs/MODULE_1_TELEGRAM_DELIVERY.md',OUT/'MODULE_1_TELEGRAM_DELIVERY.md')
+    copy(ROOT/'docs/history/MODULE_1_TELEGRAM_DELIVERY.md',OUT/'MODULE_1_TELEGRAM_DELIVERY.md')
     for p in (ROOT/'docs/evidence/module1-telegram').rglob('*'):
         if p.is_file():copy(p,OUT/'Technical_Evidence/Telegram'/p.relative_to(ROOT/'docs/evidence/module1-telegram'))
 for name in ['MODULE_1_SUBMISSION_GUIDE.md','STEP_11_ACCEPTANCE.md','STEP_14_DESIGN_SUBMISSION.md','STEP_21_PRESCRIPTION_REVIEW.md','STEP_22_MEDICINE_CABINET.md','STEP_23_CAREGIVER_TASKS.md','STEP_24_MODULE_1_INTEGRATION.md','CODEX_LAB_INSTRUCTIONS.md']:
@@ -90,8 +90,8 @@ for p in EVIDENCE.rglob('*'):
 # Focused patch against the actual pre-preparation working-source checkpoint.
 # Earlier uncommitted implementation is backed up separately, not reattributed.
 changed=['scripts/local.ps1','package.json','README.md']
-new=['scripts/local-telegram.mjs','server/telegram.env.example','server/test/local-telegram.test.js','docs/MODULE_1_SUBMISSION_GUIDE.md','docs/MODULE_1_PREPARATION_PROGRESS.md','docs/MODULE_1_TELEGRAM_PROGRESS.md','docs/MODULE_1_TELEGRAM_DELIVERY.md']
-new += [p.relative_to(ROOT).as_posix() for prefix in ['verification/module1','docs/module1','postman/module1'] for p in (ROOT/prefix).rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix!='.pyc']
+new=['scripts/local-telegram.mjs','server/telegram.env.example','server/test/local-telegram.test.js','docs/history/MODULE_1_SUBMISSION_GUIDE.md','docs/history/MODULE_1_PREPARATION_PROGRESS.md','docs/history/MODULE_1_TELEGRAM_PROGRESS.md','docs/history/MODULE_1_TELEGRAM_DELIVERY.md']
+new += [p.relative_to(ROOT).as_posix() for prefix in ['verification/module1','docs/history/module1','postman/module1'] for p in (ROOT/prefix).rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix!='.pyc']
 patch=''
 for name in changed+new:
     old=(BEFORE/name).read_text(encoding='utf-8') if name in changed else ''

@@ -2,7 +2,7 @@
 
 **Project:** MediMate · CSE471 Section 01 · Fall 2026  
 **Prepared:** 1 November 2026 · **Status:** planning draft for faculty and team review  
-**Basis:** agreed 13 functions in [REQUIREMENTS.md](REQUIREMENTS.md), testable criteria in [STEP_11_ACCEPTANCE.md](STEP_11_ACCEPTANCE.md), and the team's reported successful local Step 10 persistence test. This document does not claim that the 13 functions or a live deployment exist.
+**Basis:** agreed 13 functions in [REQUIREMENTS.md](../reference/REQUIREMENTS.md), testable criteria in [STEP_11_ACCEPTANCE.md](STEP_11_ACCEPTANCE.md), and the team's reported successful local Step 10 persistence test. This document does not claim that the 13 functions or a live deployment exist.
 
 ## 1. System request
 

@@ -204,7 +204,7 @@ pack depends on exact old code, so it must be rebuilt after the clean-up.
 
 ## 9. Two things the team must handle
 
-**The AI rule.** The course notes in this project (`docs/CODEX_LAB_INSTRUCTIONS.md`)
+**The AI rule.** The course notes in this project (`docs/history/CODEX_LAB_INSTRUCTIONS.md`)
 say AI may be used only for partial code generation and debugging, that members must
 understand and own their code, and that a member who cannot explain it risks zero. They
 also warn against unexplained AI full-page templates. Rewriting the whole project with

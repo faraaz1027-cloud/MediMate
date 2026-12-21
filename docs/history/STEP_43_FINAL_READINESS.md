@@ -19,7 +19,7 @@ The last numbered roadmap step is an audit, not proof of course completion.
 ## Scope and authoritative instructions
 
 This audit uses [the lab instructions](CODEX_LAB_INSTRUCTIONS.md),
-[the roadmap](CODEX_ROADMAP_AFTER_STEP_18.md), [requirements](REQUIREMENTS.md),
+[the roadmap](CODEX_ROADMAP_AFTER_STEP_18.md), [requirements](../reference/REQUIREMENTS.md),
 and [Step 11 acceptance criteria](STEP_11_ACCEPTANCE.md). The two supplied Lab 7
 reports are examples, not a newer rubric or a requirement to change to Flask.
 The agreed React/Vite, Express and MongoDB stack and all 13 owners/IDs are retained.
