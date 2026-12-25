@@ -80,6 +80,8 @@ try {
   if (process.env.RUN_BACKGROUND_JOBS !== "false") {
     stopJobs = startBackgroundJobs({ db, telegram });
     console.log("[Background] Reminders and missed doses are running.");
+    const telegramJob = telegram.enabled ? "running" : "off, no bot is set up";
+    console.log(`[Background] Telegram linking and messages: ${telegramJob}.`);
   }
   stopOnRequest(server, stopJobs);
 } catch {

@@ -89,11 +89,8 @@ npm run seed:demo -- http://127.0.0.1:1499
 ```
 
 **Telegram messages.** Copy `server/telegram.env.example` to `server/.env.telegram.local` and
-fill in your own bot. Start the server with `-EnableTelegram`, and in a third terminal run:
-
-```powershell
-./scripts/local.ps1 -Mode TaskWorker -EnableTelegram
-```
+fill in your own bot. Then start the server with `-EnableTelegram`. Only one running server can
+use a bot, so use another bot than the deployed website.
 
 **AI answers in Ask.** Put `GROQ_API_KEY=your-key` in `server/.env.groq.local`. Without a key,
 Ask still shows label text.
