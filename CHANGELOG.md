@@ -1,5 +1,10 @@
 # Change log
 
+## All label warnings — 26 December 2026
+- B2: also saves "Do not use", "Ask a doctor", "When using", "Stop use", "Pregnancy" and "Children" when a label has them apart from its warnings. Text that is already in the warnings is not repeated.
+- B4: Ask uses these parts too, and answers again after a label was saved again.
+- A label that was saved before this change stays as it was. Choose it again to get the missing parts.
+
 ## Telegram on the web server — 26 December 2026
 - C1: the server itself notices who pressed Start in the bot, and sends the task messages. Before, this needed a second program, which the deployed website does not have.
 - Do not run `npm run worker -w server` next to a server with the same bot any more.
