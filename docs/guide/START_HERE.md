@@ -24,8 +24,8 @@ npm run build
 
 After changing anything in `server`, stop the server with Ctrl+C and start it again.
 
-The server also sends reminders and finds missed doses. You do not need a second program for
-that any more. With `RUN_BACKGROUND_JOBS=false` it only answers requests.
+The server also sends reminders, finds missed doses, and connects Telegram accounts when a bot
+is set up. You do not need a second program for that any more. With `RUN_BACKGROUND_JOBS=false` it only answers requests.
 
 ## Where things are
 
@@ -41,7 +41,7 @@ server/
   http-app.js the website and the API on one address
   core/       what all features share: sign-in, access, database, saving
   features/   one folder per feature, with the same names as in the client
-  workers/    jobs that run by themselves: reminders and missed doses
+  workers/    jobs that run by themselves: reminders, missed doses, Telegram
 ```
 
 In every server feature folder, read the files in this order:

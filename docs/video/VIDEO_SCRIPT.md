@@ -40,11 +40,9 @@ command below, which reads the bot settings from `Source/server/.env.telegram.lo
 2. Open a second PowerShell window in the `MediMate-A3\Source` folder. Run
    `.\scripts\local.ps1 -Mode Server -Port 1499 -EnableTelegram` and wait for
    "Reminders and missed doses are running".
-3. Open a third PowerShell window in `MediMate-A3\Source`. Run
-   `.\scripts\local.ps1 -Mode TaskWorker -EnableTelegram` and wait for
-   "Task messages started". This one notices when someone presses **Start** in the bot, and
-   sends the task messages. Without it, **Connect Telegram** keeps waiting.
-4. Open Chrome at `http://127.0.0.1:1499`.
+   The next line must say "Telegram linking and messages: running". Without it,
+   **Connect Telegram** keeps waiting.
+3. Open Chrome at `http://127.0.0.1:1499`.
 
 ### Step 2. Make the two accounts (5 minutes)
 
@@ -158,7 +156,7 @@ will show duplicates. Practise up to that point.
 
 ### On the recording day, before you press Record
 
-- Start the app again with Telegram on (Step 1, all three windows) if the laptop was restarted.
+- Start the app again with Telegram on (Step 1, both windows) if the laptop was restarted.
 - **Normal Chrome window:** Rahim in one tab, Rahim's Telegram Web in a second tab.
 - **Private window:** Nadia in one tab, Nadia's Telegram Web in a second tab. A private
   window forgets its log-ins when it closes, so log in again now.
@@ -379,4 +377,4 @@ and repeat. Cut it out later in Clipchamp if needed.
 | The photo is not read well | Press **Type it myself**. Typing is part of the feature |
 | Ask gives no AI answer | Show the label answer. Say "AI answers need the Groq key" |
 | No missed dose has appeared | Show the settings and the list, and explain what happens |
-| A Telegram message has not arrived | Check that the Telegram worker window (Step 1.3) is running. Wait up to a minute; messages are sent every few seconds. If it still does not come, explain what the message says and go on |
+| A Telegram message has not arrived | Check that the server window (Step 1.2) is running. Wait up to a minute; messages are sent every few seconds. If it still does not come, explain what the message says and go on |

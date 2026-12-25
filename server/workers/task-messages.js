@@ -1,4 +1,5 @@
 // C1 as its own program: npm run worker -w server
+// The server does this itself, so this is only for RUN_BACKGROUND_JOBS=false.
 //
 // It asks Telegram who pressed Start in the bot, so that people can connect
 // their account, and it sends the messages about tasks. Telegram allows only one

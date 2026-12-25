@@ -1,5 +1,9 @@
 # Change log
 
+## Telegram on the web server — 26 December 2026
+- C1: the server itself notices who pressed Start in the bot, and sends the task messages. Before, this needed a second program, which the deployed website does not have.
+- Do not run `npm run worker -w server` next to a server with the same bot any more.
+
 ## Tidy repository — 21 December 2026
 - New README, and a short README in `docs`, `docs/history`, `verification`, `postman`, `design` and `client`.
 - Older documents moved to `docs/history`. Requirements, data model and API moved to `docs/reference`.
