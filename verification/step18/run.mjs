@@ -40,6 +40,7 @@ const { db } = await import(pathToFileURL(path.join(root, "server/core/database.
 const { createDoseWorker } = await import(pathToFileURL(path.join(root, "server/features/doses/reminders.js")).href);
 const { createTelegram } = await import(pathToFileURL(path.join(root, "server/core/telegram.js")).href);
 let c2Clock = null;
+let tokenRequests = 0;
 const disabledTelegram = createTelegram({token:"",username:""});
 const { createRxNorm } = await import(pathToFileURL(path.join(root, "server/features/cabinet/rxnorm.js")).href);
 const { createOverpass } = await import(pathToFileURL(path.join(root, "server/features/pharmacies/overpass.js")).href);
@@ -120,6 +121,7 @@ try {
           return new Response(JSON.stringify({ error: { code: "UNAUTHENTICATED", message: "stale session response" } }), { status: 401 });
         }
       }
+      if (String(path).endsWith("/auth/csrf")) tokenRequests += 1;
       if (holdToken && String(path).endsWith("/auth/csrf")) {
         holdToken = false;
         await new Promise((resolve) => { releaseToken = resolve; });
@@ -649,9 +651,14 @@ try {
   assert.ok(await mongoose.model("SourceRecord").findById(b2Source._id));
   // Step 27 consumes the actual persisted A2 course; advance only this test server's clock.
   c2Clock = new Date(scheduleStart.getTime()+2*86400000+3*3600000+5*60000);
-  // The session has expired by now, so opening a page leads to signing in.
+  // The session has expired by now, so opening a page leads to signing in. All
+  // requests of that page are refused, but they must share one new token: with
+  // two, the cookie of one and the token of the other do not match.
+  tokenRequests = 0;
   await u.click(getByRole(getByRole(body, "navigation", { name: "Main menu" }), "link", { name: "Today" }));
   await findByRole(body,"heading",{name:"Welcome back",exact:true});
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(tokenRequests, 1, "An expired session must ask for one new token.");
   await u.type(getByLabelText(body,"Email",{exact:true}),"dom@example.test");await u.type(getByLabelText(body,"Password",{exact:true}),"Synthetic-pass-123!");
   await clickReady(getByRole(body,"button",{name:"Sign in",exact:true}));await findAccountLink("Reviewed profile");
   await u.selectOptions(getByRole(body,"combobox",{name:"Patient",exact:true}),(await mongoose.model("Patient").findOne({displayName:"DOM owner"}))._id.toString());

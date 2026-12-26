@@ -278,6 +278,7 @@ export function createAnswerFinder(core, groq) {
       medicine.revision,
       medicine.ingredients?.map((one) => one.externalId) || null,
       medicine.label?.source?.contentHash || null,
+      medicine.label?.card?.selectedPassages || null,
     ]);
     return createHash("sha256")
       .update(

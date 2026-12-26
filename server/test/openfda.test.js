@@ -129,3 +129,31 @@ test("openFDA aborts timeouts, bounds payloads and applies a per-process daily r
   await assert.rejects(() => quota.search("198441"));
   assert.equal(calls, 1);
 });
+
+test("openFDA projection keeps warnings that a label has in separate parts", () => {
+  const project = (parts) =>
+    projectLabel({ ...fixtureLabel(), ...parts }, "198440", "now").passages;
+  const doNotUse = "Do not use if you had an allergic reaction to this";
+  const stopUse = "Stop use and ask a doctor if a rash appears";
+
+  // Here "warnings" holds its own title and nothing else.
+  const separate = project({
+    warnings: ["Warnings"],
+    do_not_use: [doNotUse],
+    stop_use: [stopUse],
+  });
+  const find = (passages, key) => passages.filter((one) => one.key === key);
+  assert.equal(find(separate, "warnings").length, 0);
+  assert.equal(find(separate, "do_not_use")[0].text, doNotUse);
+  assert.equal(find(separate, "stop_use")[0].text, stopUse);
+
+  // Here "warnings" has one of the texts already, with other spaces.
+  const repeated = project({
+    warnings: ["Warnings " + doNotUse.replace("if you", "if  you")],
+    do_not_use: [doNotUse],
+    stop_use: [stopUse],
+  });
+  assert.equal(find(repeated, "warnings").length, 1);
+  assert.equal(find(repeated, "do_not_use").length, 0);
+  assert.equal(find(repeated, "stop_use").length, 1);
+});

@@ -3,8 +3,19 @@
 export const labelSections = [
   { title: "Serious warnings", keys: ["boxed_warning"], isSerious: true },
   { title: "What it is for", keys: ["purpose", "indications_and_usage"] },
-  { title: "Do not use if", keys: ["contraindications"] },
+  { title: "Do not use if", keys: ["contraindications", "do_not_use"] },
   { title: "Warnings", keys: ["warnings", "warnings_and_cautions"] },
+  {
+    title: "Ask a doctor first",
+    keys: ["ask_doctor", "ask_doctor_or_pharmacist"],
+  },
+  { title: "While using it", keys: ["when_using"] },
+  { title: "When to stop", keys: ["stop_use"] },
+  {
+    title: "Pregnancy and breastfeeding",
+    keys: ["pregnancy_or_breast_feeding"],
+  },
+  { title: "Children", keys: ["keep_out_of_reach_of_children"] },
   { title: "Active ingredients", keys: ["active_ingredient"] },
   { title: "Forms and strengths", keys: ["dosage_forms_and_strengths"] },
   { title: "Storage", keys: ["storage_and_handling"] },

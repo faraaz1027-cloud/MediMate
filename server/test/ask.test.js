@@ -10,6 +10,7 @@ import {
   answerAboutTogether,
 } from "../features/ask/answer-from-lists.js";
 import {
+  findExactText,
   pickDoNotUseText,
   pickLabelText,
   splitText,
@@ -27,6 +28,27 @@ import { db } from "../core/database.js";
 const acetaminophen = { externalId: "161", displayName: "acetaminophen" };
 const oxycodone = { externalId: "7804", displayName: "oxycodone" };
 const ibuprofen = { externalId: "5640", displayName: "ibuprofen" };
+
+test("warnings in separate parts of a label are found", () => {
+  const passages = [
+    { key: "do_not_use", index: 0, text: "Do not use after an allergy" },
+    { key: "stop_use", index: 0, text: "Stop use if a rash appears" },
+  ];
+  const label = { medicineName: "Loratadine", source: {}, passages };
+  const texts = passages.map((passage) => passage.text);
+  const question = "What warnings are in the label?";
+
+  const pieces = pickLabelText(question, [label]);
+  assert.deepEqual(pieces.map((piece) => piece.text).sort(), texts);
+  const picked = pickDoNotUseText([label]);
+  assert.deepEqual(
+    picked.map((piece) => piece.text),
+    [texts[0]],
+  );
+  const exact = findExactText(question, passages);
+  assert.equal(exact.outcome, "answered");
+  assert.deepEqual(exact.passages, passages);
+});
 
 test("questions are sorted into the right kind", () => {
   const names = ["acetaminophen 325 MG / oxycodone 10 MG [Percocet]"];
@@ -561,6 +583,18 @@ test(
       const second = await ask("what does it say about ALCOHOL");
       assert.equal(second.id, first.id);
       assert.equal(requests.length, count);
+
+      // Saving the label again can add texts, so the old answer is too old.
+      clock = new Date("2026-12-16T08:05:00Z");
+      const card = await db.findOne("MedicineCard", { patientId });
+      const old = card.selectedPassages;
+      const extra = { key: "stop_use", index: 0, text: "Stop use if ill" };
+      const setPassages = (selectedPassages) =>
+        db.update("MedicineCard", { _id: card._id }, { selectedPassages });
+      await setPassages([...old, extra]);
+      const third = await ask("What does it say about alcohol?");
+      assert.notEqual(third.id, first.id);
+      await setPassages(old);
     });
 
     await t.test("a general question gets an answer too", async () => {

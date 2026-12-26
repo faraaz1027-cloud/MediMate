@@ -11,6 +11,18 @@ const LABELS_PER_PAGE = 5;
 const START_MAX = 100;
 const LABEL_TEXT_MAX_LENGTH = 200000;
 
+// Labels without a prescription can have their warnings in these parts, and only
+// the word "Warnings" in the part "warnings".
+export const separateWarningKeys = [
+  "do_not_use",
+  "ask_doctor",
+  "ask_doctor_or_pharmacist",
+  "when_using",
+  "stop_use",
+  "pregnancy_or_breast_feeding",
+  "keep_out_of_reach_of_children",
+];
+
 // The parts of a label that the app shows, in this order.
 export const passageKeys = [
   "active_ingredient",
@@ -21,6 +33,7 @@ export const passageKeys = [
   "contraindications",
   "warnings",
   "warnings_and_cautions",
+  ...separateWarningKeys,
   "storage_and_handling",
 ];
 
@@ -195,6 +208,24 @@ export function projectLabel(raw, rxcui, retrievedAt) {
   };
 }
 
+const tidySpaces = (text) => text.replace(/\s+/g, " ").trim();
+
+// Many labels have the same text twice: in "warnings" and in its own part.
+function isRepeated(key, text, passages) {
+  return (
+    separateWarningKeys.includes(key) &&
+    passages.some(
+      (passage) =>
+        passage.key === "warnings" &&
+        tidySpaces(passage.text).includes(tidySpaces(text)),
+    )
+  );
+}
+
+// Only the title "Warnings", with no warning after it.
+const isTitleOnly = (key, text) =>
+  key === "warnings" && /^warnings?:?$/i.test(text.trim());
+
 // The texts of a label, each with the part it comes from.
 function readPassages(raw) {
   const passages = [];
@@ -206,7 +237,11 @@ function readPassages(raw) {
       texts.every((text) => typeof text === "string");
     if (!isTextList) return null;
     texts.forEach((text, index) => {
-      if (text.trim()) passages.push({ key, index, text });
+      const isUseful =
+        text.trim() &&
+        !isTitleOnly(key, text) &&
+        !isRepeated(key, text, passages);
+      if (isUseful) passages.push({ key, index, text });
     });
   }
   const length = passages.reduce((sum, { text }) => sum + text.length, 0);

@@ -1,5 +1,6 @@
 // B4 Ask: finds the parts of saved labels that match a question.
 // Owner: Faraaz. Nothing in this file uses AI.
+import { separateWarningKeys } from "../label-info/openfda.js";
 import { LABEL_TEXT_MAX_LENGTH, soundsLikeAdvice } from "./rules.js";
 
 const PIECE_LENGTH = 700;
@@ -27,7 +28,12 @@ const topics = [
 
 // Labels do not all use the same section names.
 const relatedSections = {
-  warnings: ["boxed_warning", "warnings", "warnings_and_cautions"],
+  warnings: [
+    "boxed_warning",
+    "warnings",
+    "warnings_and_cautions",
+    ...separateWarningKeys,
+  ],
   storage_and_handling: ["storage_and_handling"],
   purpose: ["purpose", "indications_and_usage"],
   active_ingredient: ["active_ingredient", "dosage_forms_and_strengths"],
@@ -75,13 +81,24 @@ export function findExactText(question, passages) {
   const topic = findTopic(question);
   if (!topic) return notAnswered("unsupported_question");
 
-  const matches = passages.filter(
-    (passage) =>
-      passage.key === topic &&
-      typeof passage.text === "string" &&
-      passage.text.trim(),
-  );
-  if (matches.length === 0) return notAnswered("passage_missing");
+  const findIn = (keys) =>
+    passages.filter(
+      (passage) =>
+        keys.includes(passage.key) &&
+        typeof passage.text === "string" &&
+        passage.text.trim(),
+    );
+  const matches = findIn([topic]);
+  if (matches.length === 0) {
+    // Each of these parts is about something else, so they do not disagree.
+    const separate = topic === "warnings" ? findIn(separateWarningKeys) : [];
+    if (separate.length === 0) return notAnswered("passage_missing");
+    return {
+      outcome: "answered",
+      reason: "exact_source_excerpt",
+      passages: separate,
+    };
+  }
 
   // Different texts may disagree. Show them all and let a person judge.
   const differentTexts = new Set(matches.map((passage) => passage.text));
@@ -158,7 +175,9 @@ export function pickDoNotUseText(labels) {
         text,
       })),
     );
-    const section = pieces.filter((piece) => piece.key === "contraindications");
+    const section = pieces.filter((piece) =>
+      ["contraindications", "do_not_use"].includes(piece.key),
+    );
     const sentences = pieces.filter(
       (piece) =>
         relatedSections.warnings.includes(piece.key) &&
