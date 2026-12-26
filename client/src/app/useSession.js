@@ -16,14 +16,24 @@ export function useSession() {
     csrfToken.current = data.csrfToken;
   }, []);
 
+  // When a session ends, all requests of a page are refused together. They must
+  // share one new token: with two, the cookie of one and the token of the other
+  // do not match, and the server refuses the next sign-in.
+  const renewal = useRef(null);
+  const renewToken = useCallback(() => {
+    renewal.current ??= loadToken().finally(() => {
+      renewal.current = null;
+    });
+    return renewal.current;
+  }, [loadToken]);
+
   // Every request goes through here. It adds the token, and goes back to the
   // sign-in page when the session has ended.
   const api = useCallback(
     async (path, options = {}) => {
       const { isCurrent = () => true, headers, ...rest } = options;
-      const tokenHeader = options.method
-        ? { "X-CSRF-Token": csrfToken.current }
-        : {};
+      const sentToken = csrfToken.current;
+      const tokenHeader = options.method ? { "X-CSRF-Token": sentToken } : {};
       try {
         return await request(path, {
           ...rest,
@@ -34,12 +44,14 @@ export function useSession() {
           },
         });
       } catch (error) {
-        if (!isCurrent()) throw error;
+        // A new token means that this was solved while we waited for the answer.
+        const isSolved = csrfToken.current !== sentToken;
+        if (!isCurrent() || isSolved) throw error;
         // A rejected change was not saved. Get a new token so the person can
         // press the button again. Never send the change again by ourselves.
         const hasEnded = error.status === 401;
         try {
-          if (hasEnded || error.code === "CSRF_REJECTED") await loadToken();
+          if (hasEnded || error.code === "CSRF_REJECTED") await renewToken();
         } finally {
           // This shows the sign-in page, which only works with the new token.
           if (hasEnded) setUser(null);
@@ -47,7 +59,7 @@ export function useSession() {
         throw error;
       }
     },
-    [loadToken],
+    [renewToken],
   );
 
   const refreshUser = useCallback(async () => {
@@ -99,7 +111,7 @@ export function useSession() {
   async function signOut() {
     await api("/auth/logout", { method: "POST" });
     try {
-      await loadToken();
+      await renewToken();
     } finally {
       setUser(null);
     }
