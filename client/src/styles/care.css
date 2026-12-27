@@ -230,6 +230,32 @@
 }
 
 /* --- Smaller screens --- */
+/* Next to the buttons, a long medicine name would have no space left. */
+@media (max-width: 1700px) {
+  .dose-line {
+    flex-wrap: wrap;
+  }
+
+  .dose-line .row-text {
+    flex: 1 1 150px;
+  }
+
+  /* On their own line, below the name. The rest is for the menu. */
+  .dose-buttons {
+    flex: 0 0 calc(100% - 160px);
+    order: 1;
+    margin-left: 92px;
+  }
+
+  .dose-line .more-menu {
+    order: 2;
+  }
+
+  .dose-toggle {
+    margin-left: auto;
+  }
+}
+
 @media (max-width: 900px) {
   .report-columns {
     grid-template-columns: minmax(0, 1fr);
@@ -243,12 +269,7 @@
 
   /* Time and name first, then the status, then the buttons over the width. */
   .dose-line {
-    flex-wrap: wrap;
     gap: 8px 10px;
-  }
-
-  .dose-line .row-text {
-    flex: 1 1 150px;
   }
 
   .dose-clock {
@@ -257,20 +278,12 @@
 
   .dose-buttons {
     flex: 1;
-    order: 1;
+    margin-left: 0;
   }
 
   .dose-buttons .button {
     flex: 1;
     padding-inline: 10px;
-  }
-
-  .dose-line .more-menu {
-    order: 2;
-  }
-
-  .dose-toggle {
-    margin-left: auto;
   }
 
   /* The opened missed dose comes first, above the long list. */

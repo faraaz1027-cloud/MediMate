@@ -73,7 +73,8 @@ export function findTopic(question) {
   return topics.find((topic) => topic.words.test(text))?.key || null;
 }
 
-// The answer without AI, for one medicine: exact text from one section.
+// The answer without AI, for one medicine: exact text from the sections about
+// the question, such as "Serious warnings" and "Warnings".
 export function findExactText(question, passages) {
   if (soundsLikeAdvice(question)) {
     return notAnswered("personal_advice");
@@ -81,28 +82,23 @@ export function findExactText(question, passages) {
   const topic = findTopic(question);
   if (!topic) return notAnswered("unsupported_question");
 
-  const findIn = (keys) =>
-    passages.filter(
-      (passage) =>
-        keys.includes(passage.key) &&
-        typeof passage.text === "string" &&
-        passage.text.trim(),
-    );
-  const matches = findIn([topic]);
-  if (matches.length === 0) {
-    // Each of these parts is about something else, so they do not disagree.
-    const separate = topic === "warnings" ? findIn(separateWarningKeys) : [];
-    if (separate.length === 0) return notAnswered("passage_missing");
-    return {
-      outcome: "answered",
-      reason: "exact_source_excerpt",
-      passages: separate,
-    };
-  }
+  // Tablet strengths do not tell which ingredients a medicine has.
+  const sections =
+    topic === "active_ingredient" ? [topic] : relatedSections[topic];
+  const matches = passages.filter(
+    (passage) =>
+      sections.includes(passage.key) &&
+      typeof passage.text === "string" &&
+      passage.text.trim(),
+  );
+  if (matches.length === 0) return notAnswered("passage_missing");
 
-  // Different texts may disagree. Show them all and let a person judge.
-  const differentTexts = new Set(matches.map((passage) => passage.text));
-  if (differentTexts.size > 1) {
+  // Different sections are about different things. Different texts for the same
+  // section may disagree: show them all and let a person judge.
+  const mayDisagree = matches.some((one) =>
+    matches.some((other) => other.key === one.key && other.text !== one.text),
+  );
+  if (mayDisagree) {
     return {
       outcome: "insufficient_evidence",
       reason: "multiple_passages_require_review",

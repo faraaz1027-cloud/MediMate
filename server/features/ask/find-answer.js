@@ -38,7 +38,7 @@ const FALLBACK_LABEL_PIECES = 3;
 const AI_TRIES = 2;
 // Change this number when answers are written in a new way. Saved answers from
 // before are then no longer reused for the same question.
-const ANSWER_VERSION = 2;
+const ANSWER_VERSION = 3;
 
 export function createAnswerFinder(core, groq) {
   const { db, now, stopWithError } = core;
