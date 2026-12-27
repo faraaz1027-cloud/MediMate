@@ -50,6 +50,37 @@ test("warnings in separate parts of a label are found", () => {
   assert.deepEqual(exact.passages, passages);
 });
 
+test("label answers without AI use every section about the question", () => {
+  const make = (key, text) => ({ key, index: 0, text });
+  const boxed = make("boxed_warning", "WARNING: LACTIC ACIDOSIS");
+  const cautions = make("warnings_and_cautions", "Check the kidneys");
+  const uses = make("indications_and_usage", "For type 2 diabetes");
+  const strengths = make("dosage_forms_and_strengths", "Tablets: 500 mg");
+  const label = [strengths, uses, boxed, cautions];
+
+  const warnings = findExactText("What warnings are on the labels?", label);
+  assert.equal(warnings.outcome, "answered");
+  assert.deepEqual(warnings.passages, [boxed, cautions]);
+  const purpose = findExactText("What is each medicine used for?", label);
+  assert.equal(purpose.outcome, "answered");
+  assert.deepEqual(purpose.passages, [uses]);
+
+  // A serious warning is never left out because there are other warnings.
+  const other = make("warnings", "Keep away from children");
+  const both = findExactText("Any warnings?", [boxed, other]);
+  assert.equal(both.outcome, "answered");
+  assert.deepEqual(both.passages, [boxed, other]);
+
+  // Two texts for the same section still need a person to judge.
+  const second = { ...boxed, index: 1, text: "WARNING: something else" };
+  const unclear = findExactText("Any warnings?", [boxed, second, cautions]);
+  assert.equal(unclear.reason, "multiple_passages_require_review");
+  assert.equal(unclear.passages.length, 3);
+
+  const ingredients = findExactText("What does it contain?", label);
+  assert.equal(ingredients.reason, "passage_missing");
+});
+
 test("questions are sorted into the right kind", () => {
   const names = ["acetaminophen 325 MG / oxycodone 10 MG [Percocet]"];
   const kinds = {
