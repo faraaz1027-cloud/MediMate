@@ -1,3 +1,4 @@
+// Hi
 import Icon from "../shared/Icon.jsx";
 
 const team = [
