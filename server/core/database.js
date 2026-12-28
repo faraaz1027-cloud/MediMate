@@ -71,7 +71,7 @@ export const db = {
       .findOneAndUpdate(
         filter,
         { $set: changes, $inc: { revision: 1 } },
-        { new: true, session: dbSession },
+        { returnDocument: "after", session: dbSession },
       )
       .lean();
   },

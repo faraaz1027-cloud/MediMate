@@ -14,7 +14,7 @@
     "@js-temporal/polyfill": "0.5.1",
     "express": "^5.0.0",
     "fontkit": "3.0.0",
-    "mongoose": "^8.0.0",
+    "mongoose": "^9.13.6",
     "pdfkit": "0.21.0"
   }
 }

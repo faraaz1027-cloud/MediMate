@@ -1,5 +1,9 @@
 # Change log
 
+## Security updates — 28 December 2026
+- Updated Vite, and Mongoose from 8 to 9, to clear three critical `npm audit` warnings.
+- Run `npm ci --include=dev` after pulling this.
+
 ## All label warnings — 26 December 2026
 - B2: also saves "Do not use", "Ask a doctor", "When using", "Stop use", "Pregnancy" and "Children" when a label has them apart from its warnings. Text that is already in the warnings is not repeated.
 - B4: Ask uses these parts too, and answers again after a label was saved again.
